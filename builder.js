@@ -212,10 +212,11 @@ function collectPayload(isPublished = false) {
 
 async function savePage(isPublished = false) {
   const payload = collectPayload(isPublished);
-  const publicUrl = `https://luvtale.co/${payload.slug}`;
+  const publicUrl = new URL(`page.html?slug=${encodeURIComponent(payload.slug)}`, window.location.href).href;
 
   if (!activeUser || !supabaseClient) {
     localStorage.setItem("luvtale-local-draft", JSON.stringify(payload));
+    localStorage.setItem(`luvtale-local-page-${payload.slug}`, JSON.stringify(payload));
     if (publishLink) publishLink.textContent = publicUrl;
     if (publishResult) publishResult.hidden = false;
     setStatus("تم الحفظ كتجربة محلية. سجّل الدخول لحفظها في Supabase.");

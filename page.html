@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Luvtale - صفحة منشورة</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700;800&family=Readex+Pro:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="published-body">
+    <main class="published-page" data-public-page>
+      <section class="published-hero">
+        <div class="published-brand">
+          <a class="brand" href="index.html">
+            <span class="brand-mark">L</span>
+            <span>Luvtale</span>
+          </a>
+        </div>
+        <div class="published-copy">
+          <p class="eyebrow" data-public-occasion>ذكرى سنوية</p>
+          <h1 data-public-title>كل يوم معك حكاية</h1>
+          <p data-public-message>صنعت هذه الصفحة الصغيرة لأن بعض المشاعر تستحق مكانا أجمل من رسالة عادية.</p>
+          <div class="published-recipient">
+            <span>إلى</span>
+            <strong data-public-recipient>مَيا</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="published-sections">
+        <article class="published-card" data-public-section="song">
+          <span>♪</span>
+          <div>
+            <h2>أغنية الصفحة</h2>
+            <a class="latin" href="#" target="_blank" rel="noreferrer" data-public-song>أضف رابط الأغنية</a>
+          </div>
+        </article>
+
+        <article class="published-card" data-public-section="countdown">
+          <span>⏱</span>
+          <div>
+            <h2>الموعد القادم</h2>
+            <strong data-public-countdown>اختر تاريخا</strong>
+          </div>
+        </article>
+
+        <article class="published-card wide" data-public-section="photos">
+          <div>
+            <h2>صور مختارة</h2>
+            <p>الصور التي يضيفها المستخدم ستظهر هنا عند ربط التخزين.</p>
+          </div>
+          <div class="published-photo-grid" data-public-photos>
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </article>
+
+        <article class="published-card wide" data-public-section="timeline">
+          <div>
+            <h2>خط الذكريات</h2>
+            <div class="published-timeline" data-public-timeline></div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <div class="published-empty" data-public-empty hidden>
+      <a class="brand" href="index.html">
+        <span class="brand-mark">L</span>
+        <span>Luvtale</span>
+      </a>
+      <h1>لم نجد هذه الصفحة بعد.</h1>
+      <p>تأكد من الرابط أو ارجع للاستوديو لنشر صفحة جديدة.</p>
+      <a class="button button-primary" href="builder.html">افتح الاستوديو</a>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="page.js"></script>
+  </body>
+</html>
