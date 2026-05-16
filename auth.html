@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Luvtale - تسجيل الدخول</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700;800&family=Readex+Pro:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="auth-page">
+    <main class="auth-shell">
+      <section class="auth-card">
+        <a class="brand" href="index.html" aria-label="Luvtale">
+          <span class="brand-mark">L</span>
+          <span>Luvtale</span>
+        </a>
+        <p class="eyebrow">ادخل إلى الاستوديو</p>
+        <h1>سجّل دخولك وابدأ بناء صفحتك.</h1>
+        <p>
+          استخدم رابط دخول سريع بالبريد. بعد الدخول ستنتقل إلى مساحة التصميم حيث تختار الثيم، تضيف المحتوى، وتحفظ الصفحة في Supabase.
+        </p>
+
+        <form class="auth-form" data-auth-form>
+          <label>
+            البريد الإلكتروني
+            <input type="email" required placeholder="you@example.com" data-auth-email dir="ltr" />
+          </label>
+          <button class="button button-primary" type="submit">أرسل رابط الدخول</button>
+        </form>
+
+        <div class="auth-actions">
+          <a class="button button-secondary" href="builder.html">الدخول كتجربة محلية</a>
+          <a class="text-link" href="index.html">العودة للصفحة الرئيسية</a>
+        </div>
+
+        <p class="auth-status" data-auth-status></p>
+      </section>
+
+      <aside class="auth-preview">
+        <img src="assets/themes/gothic-midnight-rose.png" alt="خلفية ثيم Luvtale" />
+        <div>
+          <span>استوديو Luvtale</span>
+          <strong>كل صفحة تبدأ بثيم، ثم تتحول إلى ذكرى.</strong>
+        </div>
+      </aside>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth.js"></script>
+  </body>
+</html>
