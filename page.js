@@ -106,6 +106,11 @@ function renderTimeline(page) {
 }
 
 function renderPage(page) {
+  if (Array.isArray(page.blocks)) {
+    renderBlockPage(page);
+    return;
+  }
+
   const themeImage = publicThemes[page.theme] || publicThemes.velvet;
   document.body.style.backgroundImage = `linear-gradient(180deg, rgba(33, 23, 26, 0.18), rgba(33, 23, 26, 0.84)), url("${themeImage}")`;
   document.body.dataset.theme = page.theme || "velvet";
@@ -144,6 +149,107 @@ function renderPage(page) {
   toggleSections(page);
   renderPhotos(page);
   renderTimeline(page);
+}
+
+function renderBlockPage(page) {
+  const background = page.background || {};
+  document.body.className = "published-body block-published-body";
+  document.body.dataset.theme = page.theme || "velvet";
+  document.body.dataset.pattern = background.pattern || "none";
+  document.body.dataset.animation = background.animation || "none";
+  document.body.dataset.animationSpeed = background.animationSpeed || "slow";
+  document.body.style.setProperty("--builder-bg-color", background.color || "#fffaf6");
+  document.body.style.setProperty("--builder-bg-overlay", `${Number(background.overlayOpacity || 0) / 100}`);
+  document.title = `${page.title || "Luvtale"} - Luvtale`;
+
+  if (background.type === "gradient") {
+    document.body.style.backgroundImage = background.gradient || "linear-gradient(135deg, #3b1420, #b24a5b)";
+    document.body.style.backgroundColor = background.color || "#3b1420";
+  } else if (background.image) {
+    document.body.style.backgroundImage = `${background.gradient || "linear-gradient(180deg, rgba(33,23,26,.12), rgba(33,23,26,.7))"}, url("${background.image}")`;
+    document.body.style.backgroundColor = background.color || "#3b1420";
+  } else {
+    document.body.style.backgroundImage = "none";
+    document.body.style.backgroundColor = background.color || "#fffaf6";
+  }
+
+  publicPage.hidden = false;
+  publicPage.className = "published-block-page";
+  publicPage.innerHTML = `
+    <div class="published-brand">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">L</span>
+        <span>Luvtale</span>
+      </a>
+    </div>
+    <div class="published-blocks" data-published-blocks></div>
+  `;
+
+  const container = document.querySelector("[data-published-blocks]");
+  [...page.blocks]
+    .sort((a, b) => (a.order || 0) - (b.order || 0))
+    .forEach((block) => container.appendChild(renderPublicBlock(block)));
+}
+
+function renderPublicBlock(block) {
+  const item = document.createElement("section");
+  const content = block.content || {};
+  const styles = block.styles || {};
+  item.className = `page-block block-${block.type}`;
+  item.dir = "rtl";
+
+  if (styles.align) item.style.textAlign = styles.align;
+  if (styles.color) item.style.color = styles.color;
+  if (styles.fontFamily) item.style.fontFamily = `"${styles.fontFamily}", "Readex Pro", sans-serif`;
+
+  if (block.type === "hero") {
+    item.innerHTML = `<span class="block-eyebrow">${escapeHtml(content.eyebrow)}</span><h1>${escapeHtml(content.title)}</h1><p>${escapeHtml(content.text)}</p>`;
+  } else if (block.type === "text") {
+    item.classList.add(`text-${content.preset || "paragraph"}`, `size-${styles.size || "normal"}`, `weight-${styles.weight || "regular"}`);
+    item.innerHTML = `<p>${escapeHtml(content.text).replace(/\n/g, "<br />")}</p>`;
+  } else if (block.type === "image") {
+    item.classList.add(`image-${styles.size || "medium"}`, `image-${styles.shape || "rounded"}`);
+    item.innerHTML = `<img src="${safeUrl(content.url)}" alt="${escapeHtml(content.alt || "")}" />`;
+  } else if (block.type === "youtube") {
+    const embed = getYouTubeEmbedUrl(content.url);
+    item.classList.add(`media-${styles.size || "medium"}`);
+    item.innerHTML = `<h2>${escapeHtml(content.caption || "فيديو يوتيوب")}</h2>${embed ? `<iframe src="${embed}" title="YouTube" loading="lazy" allowfullscreen></iframe>` : `<p>لا يوجد رابط يوتيوب صالح.</p>`}`;
+  } else if (block.type === "gallery") {
+    item.classList.add(`gallery-${styles.columns || "3"}`, `gap-${styles.gap || "normal"}`, `radius-${styles.radius || "soft"}`);
+    item.innerHTML = (content.images || []).map((url) => `<img src="${safeUrl(url)}" alt="" />`).join("");
+  } else if (block.type === "countdown") {
+    item.innerHTML = `<span>${escapeHtml(content.label || "الموعد")}</span><strong>${formatCountdown(content.date)}</strong>`;
+  } else if (block.type === "button") {
+    item.classList.add(`button-${styles.variant || "filled"}`);
+    item.style.textAlign = styles.align || "center";
+    item.innerHTML = `<a href="${safeUrl(content.url)}" style="--button-color:${styles.color || "#b24a5b"}">${escapeHtml(content.text || "زر")}</a>`;
+  } else if (block.type === "timeline") {
+    item.innerHTML = `<div class="timeline-lines">${(content.items || []).map((line) => `<article><span>${escapeHtml(line.date || "")}</span><h3>${escapeHtml(line.title || "")}</h3><p>${escapeHtml(line.description || "")}</p></article>`).join("")}</div>`;
+  } else if (block.type === "divider") {
+    item.style.setProperty("--divider-color", styles.color || "rgba(255,255,255,.42)");
+    item.style.setProperty("--divider-thickness", `${styles.thickness || 1}px`);
+    item.classList.add(`divider-${styles.style || "solid"}`, `space-${styles.spacing || "normal"}`);
+  } else if (block.type === "container") {
+    item.style.background = styles.background || "rgba(255,255,255,.78)";
+    item.style.color = styles.color || "#3b1420";
+    item.classList.add(`pad-${styles.padding || "normal"}`, `radius-${styles.radius || "soft"}`, styles.border ? "has-border" : "");
+    item.innerHTML = `<h2>${escapeHtml(content.title || "")}</h2><p>${escapeHtml(content.text || "").replace(/\n/g, "<br />")}</p>`;
+  }
+
+  return item;
+}
+
+function safeUrl(value) {
+  return String(value || "").replace(/"/g, "%22");
+}
+
+function escapeHtml(value = "") {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
 document.addEventListener("pointermove", (event) => {
