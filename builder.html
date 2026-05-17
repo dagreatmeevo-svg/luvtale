@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700;800&family=Readex+Pro:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;800&family=Noto+Kufi+Arabic:wght@400;500;600;700;800&family=Readex+Pro:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
@@ -52,12 +52,12 @@
           <div class="phone-shell builder-phone">
             <div class="builder-page-preview" data-builder-preview>
               <div class="builder-preview-overlay">
-                <span data-preview-occasion>ذكرى سنوية</span>
-                <h3 data-preview-title>كل يوم معك حكاية</h3>
-                <p data-preview-message>صنعت هذه الصفحة الصغيرة لأن بعض المشاعر تستحق مكانا أجمل من رسالة عادية.</p>
+                <span data-preview-section="occasion" data-preview-occasion>ذكرى سنوية</span>
+                <h3 data-preview-section="title" data-preview-title>كل يوم معك حكاية</h3>
+                <p data-preview-section="message" data-preview-message>صنعت هذه الصفحة الصغيرة لأن بعض المشاعر تستحق مكانا أجمل من رسالة عادية.</p>
               </div>
               <div class="builder-preview-content">
-                <div class="builder-recipient">
+                <div class="builder-recipient" data-preview-section="recipient">
                   <span>إلى</span>
                   <strong data-preview-recipient>مَيا</strong>
                 </div>
@@ -66,6 +66,7 @@
                   <div>
                     <strong>أغنية الصفحة</strong>
                     <small data-preview-song>youtu.be/love</small>
+                    <div class="youtube-preview-player" data-preview-song-player hidden></div>
                   </div>
                 </div>
                 <div class="builder-preview-countdown" data-preview-section="countdown">
@@ -73,9 +74,9 @@
                   <strong data-preview-countdown>اختر تاريخا</strong>
                 </div>
                 <div class="builder-preview-photos" data-preview-section="photos" data-preview-photos>
-                  <span></span>
-                  <span></span>
-                  <span></span>
+                  <span data-photo-index="0"></span>
+                  <span data-photo-index="1"></span>
+                  <span data-photo-index="2"></span>
                 </div>
                 <div class="builder-preview-timeline" data-preview-section="timeline" data-preview-timeline>
                   <p>أول رسالة بيننا</p>
@@ -154,6 +155,18 @@
                 <option value="soft">ناعم وهادئ</option>
                 <option value="bold">واضح ودرامي</option>
                 <option value="minimal">بسيط ونظيف</option>
+                <option value="poetic">شاعري كلاسيكي</option>
+                <option value="playful">مرح وخفيف</option>
+              </select>
+            </label>
+            <label>
+              ألوان الصفحة
+              <select data-builder-field="colorPalette">
+                <option value="rose">وردي دافئ</option>
+                <option value="gold">ذهبي ناعم</option>
+                <option value="noir">حبر داكن</option>
+                <option value="lavender">لافندر حالم</option>
+                <option value="fresh">أخضر هادئ</option>
               </select>
             </label>
             <label>
@@ -205,6 +218,10 @@
             <span>إظهار</span>
           </div>
           <div class="toggle-grid single">
+            <label><input type="checkbox" data-section-toggle="occasion" checked /> المناسبة</label>
+            <label><input type="checkbox" data-section-toggle="title" checked /> العنوان</label>
+            <label><input type="checkbox" data-section-toggle="message" checked /> الرسالة</label>
+            <label><input type="checkbox" data-section-toggle="recipient" checked /> صندوق الاسم</label>
             <label><input type="checkbox" data-section-toggle="song" checked /> الأغنية</label>
             <label><input type="checkbox" data-section-toggle="photos" checked /> الصور</label>
             <label><input type="checkbox" data-section-toggle="countdown" checked /> العدّاد</label>
@@ -222,6 +239,7 @@
             <label>
               صور المعاينة
               <input type="file" accept="image/*" multiple data-builder-photos />
+              <small class="field-hint">بعد رفع الصور اسحب داخل كل صورة لتعديل مكانها.</small>
             </label>
           </div>
         </section>

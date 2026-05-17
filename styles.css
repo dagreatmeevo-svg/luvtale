@@ -988,6 +988,10 @@ h3 {
     linear-gradient(180deg, rgba(33, 23, 26, 0.12), rgba(33, 23, 26, 0.62)),
     url("assets/themes/velvet-love-letter.png") center/cover;
   border-radius: 1.55rem;
+  --page-card: rgba(255, 255, 255, 0.72);
+  --page-card-border: rgba(255, 255, 255, 0.42);
+  --page-ink: var(--wine);
+  --page-accent: var(--rose-dark);
   color: #fff;
   min-height: 620px;
   overflow: hidden;
@@ -1100,10 +1104,10 @@ h3 {
 .builder-preview-countdown,
 .builder-preview-timeline {
   backdrop-filter: blur(14px);
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: var(--page-card);
+  border: 1px solid var(--page-card-border);
   border-radius: var(--radius);
-  color: var(--wine);
+  color: var(--page-ink);
   padding: 0.82rem;
 }
 
@@ -1121,7 +1125,7 @@ h3 {
 
 .builder-preview-song > span {
   align-items: center;
-  background: var(--wine);
+  background: var(--page-accent);
   border-radius: 999px;
   color: #fff;
   display: inline-flex;
@@ -1142,6 +1146,21 @@ h3 {
   unicode-bidi: isolate;
 }
 
+.youtube-preview-player,
+.youtube-public-player {
+  border-radius: var(--radius);
+  margin-top: 0.65rem;
+  overflow: hidden;
+}
+
+.youtube-preview-player iframe,
+.youtube-public-player iframe {
+  aspect-ratio: 16 / 9;
+  border: 0;
+  display: block;
+  width: 100%;
+}
+
 .builder-preview-countdown strong {
   display: block;
   font-size: 1.12rem;
@@ -1159,7 +1178,14 @@ h3 {
   background: rgba(255, 255, 255, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: var(--radius);
+  cursor: grab;
   overflow: hidden;
+  touch-action: none;
+}
+
+.builder-preview-photos span.is-dragging {
+  cursor: grabbing;
+  outline: 2px solid rgba(255, 255, 255, 0.84);
 }
 
 .builder-preview-photos img {
@@ -1174,7 +1200,7 @@ h3 {
 }
 
 .builder-preview-timeline p {
-  color: var(--wine);
+  color: var(--page-ink);
   font-size: 0.8rem;
   font-weight: 800;
   margin: 0;
@@ -1217,6 +1243,15 @@ h3 {
   color: var(--rose-dark);
   margin-top: 0.25rem;
   overflow-wrap: anywhere;
+}
+
+.field-hint {
+  color: var(--muted);
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-top: 0.25rem;
 }
 
 .auth-shell {
@@ -1526,6 +1561,82 @@ h3 {
   font-size: 1.45rem;
 }
 
+.builder-page-preview[data-font-style="poetic"] .builder-preview-overlay h3,
+.published-body[data-font-style="poetic"] .published-copy h1 {
+  font-family: "Amiri", "Noto Kufi Arabic", serif;
+  font-weight: 700;
+}
+
+.builder-page-preview[data-font-style="playful"] .builder-preview-overlay h3,
+.published-body[data-font-style="playful"] .published-copy h1 {
+  font-family: "Aref Ruqaa", "Noto Kufi Arabic", cursive;
+  font-weight: 700;
+}
+
+.builder-page-preview[data-font-style="bold"] .builder-preview-overlay h3,
+.published-body[data-font-style="bold"] .published-copy h1 {
+  font-family: "Cairo", "Noto Kufi Arabic", sans-serif;
+  font-weight: 800;
+}
+
+.builder-page-preview[data-font-style="minimal"] .builder-preview-overlay h3,
+.published-body[data-font-style="minimal"] .published-copy h1 {
+  font-family: "Readex Pro", "Noto Kufi Arabic", sans-serif;
+  font-weight: 600;
+}
+
+.builder-page-preview[data-font-style="poetic"] .builder-preview-overlay p,
+.published-body[data-font-style="poetic"] .published-copy p {
+  font-family: "Amiri", "Noto Kufi Arabic", serif;
+  font-size: 1.05rem;
+}
+
+.builder-page-preview[data-font-style="playful"] .builder-preview-overlay p,
+.published-body[data-font-style="playful"] .published-copy p {
+  font-family: "Aref Ruqaa", "Noto Kufi Arabic", cursive;
+  font-size: 1.05rem;
+}
+
+.builder-page-preview[data-color-palette="rose"],
+.published-body[data-color-palette="rose"] {
+  --page-card: rgba(255, 242, 239, 0.82);
+  --page-card-border: rgba(255, 255, 255, 0.46);
+  --page-ink: #3b1420;
+  --page-accent: #b24a5b;
+}
+
+.builder-page-preview[data-color-palette="gold"],
+.published-body[data-color-palette="gold"] {
+  --page-card: rgba(255, 248, 225, 0.84);
+  --page-card-border: rgba(255, 235, 175, 0.58);
+  --page-ink: #3a2611;
+  --page-accent: #c99a45;
+}
+
+.builder-page-preview[data-color-palette="noir"],
+.published-body[data-color-palette="noir"] {
+  --page-card: rgba(255, 255, 255, 0.86);
+  --page-card-border: rgba(255, 255, 255, 0.64);
+  --page-ink: #111;
+  --page-accent: #21171a;
+}
+
+.builder-page-preview[data-color-palette="lavender"],
+.published-body[data-color-palette="lavender"] {
+  --page-card: rgba(247, 242, 255, 0.86);
+  --page-card-border: rgba(223, 212, 243, 0.62);
+  --page-ink: #2b203a;
+  --page-accent: #7a5caa;
+}
+
+.builder-page-preview[data-color-palette="fresh"],
+.published-body[data-color-palette="fresh"] {
+  --page-card: rgba(240, 250, 244, 0.86);
+  --page-card-border: rgba(191, 223, 202, 0.62);
+  --page-ink: #163323;
+  --page-accent: #4b8a63;
+}
+
 .builder-page-preview[data-reveal-style="letter"] .builder-preview-overlay {
   border: 1px solid rgba(255, 255, 255, 0.34);
   border-radius: var(--radius);
@@ -1750,6 +1861,10 @@ h3 {
   background:
     linear-gradient(180deg, rgba(33, 23, 26, 0.18), rgba(33, 23, 26, 0.84)),
     url("assets/themes/velvet-love-letter.png") center/cover fixed;
+  --page-card: rgba(255, 255, 255, 0.76);
+  --page-card-border: rgba(255, 255, 255, 0.42);
+  --page-ink: var(--wine);
+  --page-accent: var(--rose-dark);
   color: #fff;
   min-height: 100vh;
 }
@@ -1803,8 +1918,8 @@ h3 {
 
 .published-body[data-theme="ink"] .published-card,
 .published-body[data-theme="ink"] .published-recipient {
-  background: rgba(255, 255, 255, 0.82);
-  border-color: rgba(255, 255, 255, 0.54);
+  background: var(--page-card);
+  border-color: var(--page-card-border);
 }
 
 .published-page {
@@ -1848,9 +1963,10 @@ h3 {
 }
 
 .published-recipient {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--page-card);
+  border: 1px solid var(--page-card-border);
   border-radius: var(--radius);
+  color: var(--page-ink);
   margin-top: 1.4rem;
   max-width: 360px;
   padding: 1rem;
@@ -1879,10 +1995,10 @@ h3 {
 
 .published-card {
   backdrop-filter: blur(18px);
-  background: rgba(255, 255, 255, 0.76);
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: var(--page-card);
+  border: 1px solid var(--page-card-border);
   border-radius: var(--radius);
-  color: var(--wine);
+  color: var(--page-ink);
   display: grid;
   gap: 0.75rem;
   padding: 1rem;
@@ -1921,7 +2037,7 @@ h3 {
 }
 
 .published-timeline p {
-  color: var(--wine);
+  color: var(--page-ink);
   font-weight: 800;
   margin: 0;
   padding-right: 1.1rem;

@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700;800&family=Readex+Pro:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;800&family=Noto+Kufi+Arabic:wght@400;500;600;700;800&family=Readex+Pro:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
@@ -22,10 +22,10 @@
           </a>
         </div>
         <div class="published-copy">
-          <p class="eyebrow" data-public-occasion>ذكرى سنوية</p>
-          <h1 data-public-title>كل يوم معك حكاية</h1>
-          <p data-public-message>صنعت هذه الصفحة الصغيرة لأن بعض المشاعر تستحق مكانا أجمل من رسالة عادية.</p>
-          <div class="published-recipient">
+          <p class="eyebrow" data-public-section="occasion" data-public-occasion>ذكرى سنوية</p>
+          <h1 data-public-section="title" data-public-title>كل يوم معك حكاية</h1>
+          <p data-public-section="message" data-public-message>صنعت هذه الصفحة الصغيرة لأن بعض المشاعر تستحق مكانا أجمل من رسالة عادية.</p>
+          <div class="published-recipient" data-public-section="recipient">
             <span>إلى</span>
             <strong data-public-recipient>مَيا</strong>
           </div>
@@ -38,6 +38,7 @@
           <div>
             <h2>أغنية الصفحة</h2>
             <a class="latin" href="#" target="_blank" rel="noreferrer" data-public-song>أضف رابط الأغنية</a>
+            <div class="youtube-public-player" data-public-song-player hidden></div>
           </div>
         </article>
 
@@ -55,9 +56,9 @@
             <p>الصور التي يضيفها المستخدم ستظهر هنا عند ربط التخزين.</p>
           </div>
           <div class="published-photo-grid" data-public-photos>
-            <span></span>
-            <span></span>
-            <span></span>
+            <span data-photo-index="0"></span>
+            <span data-photo-index="1"></span>
+            <span data-photo-index="2"></span>
           </div>
         </article>
 

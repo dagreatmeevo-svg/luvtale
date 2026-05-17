@@ -38,6 +38,29 @@ function normalizeSongLabel(value) {
   }
 }
 
+function getYouTubeEmbedUrl(value) {
+  if (!value) return "";
+
+  try {
+    const url = new URL(value);
+    let id = "";
+
+    if (url.hostname.includes("youtu.be")) {
+      id = url.pathname.split("/").filter(Boolean)[0] || "";
+    } else if (url.searchParams.has("v")) {
+      id = url.searchParams.get("v") || "";
+    } else if (url.pathname.includes("/shorts/")) {
+      id = url.pathname.split("/shorts/")[1]?.split("/")[0] || "";
+    } else if (url.pathname.includes("/embed/")) {
+      id = url.pathname.split("/embed/")[1]?.split("/")[0] || "";
+    }
+
+    return id ? `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1` : "";
+  } catch {
+    return "";
+  }
+}
+
 function showEmpty() {
   if (publicPage) publicPage.hidden = true;
   if (publicEmpty) publicEmpty.hidden = false;
@@ -45,7 +68,7 @@ function showEmpty() {
 
 function toggleSections(page) {
   const enabled = page.enabled_sections || {};
-  ["song", "photos", "countdown", "timeline"].forEach((key) => {
+  ["occasion", "title", "message", "recipient", "song", "photos", "countdown", "timeline"].forEach((key) => {
     const section = document.querySelector(`[data-public-section="${key}"]`);
     if (section) section.hidden = enabled[key] === false;
   });
@@ -55,6 +78,7 @@ function renderPhotos(page) {
   const container = document.querySelector("[data-public-photos]");
   if (!container) return;
   const photos = Array.isArray(page.photo_urls) ? page.photo_urls : [];
+  const positions = Array.isArray(page.photo_settings) ? page.photo_settings : [];
   const slots = Array.from(container.children);
   slots.forEach((slot, index) => {
     slot.innerHTML = "";
@@ -62,6 +86,8 @@ function renderPhotos(page) {
       const image = document.createElement("img");
       image.src = photos[index];
       image.alt = "صورة من الصفحة";
+      const position = positions[index] || { x: 50, y: 50 };
+      image.style.objectPosition = `${position.x}% ${position.y}%`;
       slot.appendChild(image);
     }
   });
@@ -83,6 +109,8 @@ function renderPage(page) {
   const themeImage = publicThemes[page.theme] || publicThemes.velvet;
   document.body.style.backgroundImage = `linear-gradient(180deg, rgba(33, 23, 26, 0.18), rgba(33, 23, 26, 0.84)), url("${themeImage}")`;
   document.body.dataset.theme = page.theme || "velvet";
+  document.body.dataset.fontStyle = page.font_style || "soft";
+  document.body.dataset.colorPalette = page.color_palette || "rose";
   document.title = `${page.title || "Luvtale"} - Luvtale`;
 
   setText("[data-public-occasion]", page.occasion || "Luvtale");
@@ -92,9 +120,25 @@ function renderPage(page) {
   setText("[data-public-countdown]", formatCountdown(page.countdown_date));
 
   const song = document.querySelector("[data-public-song]");
+  const player = document.querySelector("[data-public-song-player]");
+  const embedUrl = getYouTubeEmbedUrl(page.song_url);
   if (song) {
-    song.textContent = normalizeSongLabel(page.song_url);
+    song.textContent = embedUrl ? "تشغيل داخل الصفحة" : normalizeSongLabel(page.song_url);
+    song.hidden = Boolean(embedUrl);
     if (page.song_url) song.href = page.song_url;
+  }
+  if (player) {
+    player.innerHTML = "";
+    player.hidden = !embedUrl;
+    if (embedUrl) {
+      const iframe = document.createElement("iframe");
+      iframe.src = embedUrl;
+      iframe.title = "YouTube music player";
+      iframe.loading = "lazy";
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      iframe.allowFullscreen = true;
+      player.appendChild(iframe);
+    }
   }
 
   toggleSections(page);

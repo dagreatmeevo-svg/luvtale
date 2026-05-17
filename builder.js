@@ -12,8 +12,11 @@ const sessionLabel = document.querySelector("[data-session-label]");
 const appStatus = document.querySelector("[data-app-status]");
 const authLink = document.querySelector("[data-auth-link]");
 const sectionToggles = document.querySelectorAll("[data-section-toggle]");
+const photoSlots = document.querySelectorAll("[data-photo-index]");
 
 let builderPhotoUrls = [];
+let builderPhotoPositions = [];
+let activePhotoDrag = null;
 let activeUser = null;
 
 const builderThemes = {
@@ -89,6 +92,51 @@ function normalizeSongLabel(value) {
   }
 }
 
+function getYouTubeEmbedUrl(value) {
+  if (!value) return "";
+
+  try {
+    const url = new URL(value);
+    let id = "";
+
+    if (url.hostname.includes("youtu.be")) {
+      id = url.pathname.split("/").filter(Boolean)[0] || "";
+    } else if (url.searchParams.has("v")) {
+      id = url.searchParams.get("v") || "";
+    } else if (url.pathname.includes("/shorts/")) {
+      id = url.pathname.split("/shorts/")[1]?.split("/")[0] || "";
+    } else if (url.pathname.includes("/embed/")) {
+      id = url.pathname.split("/embed/")[1]?.split("/")[0] || "";
+    }
+
+    return id ? `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1` : "";
+  } catch {
+    return "";
+  }
+}
+
+function renderBuilderSong(value) {
+  const label = document.querySelector("[data-preview-song]");
+  const player = document.querySelector("[data-preview-song-player]");
+  const embedUrl = getYouTubeEmbedUrl(value);
+
+  if (label) label.textContent = embedUrl ? "تشغيل داخل الصفحة" : normalizeSongLabel(value);
+  if (!player) return;
+
+  player.innerHTML = "";
+  player.hidden = !embedUrl;
+
+  if (embedUrl) {
+    const iframe = document.createElement("iframe");
+    iframe.src = embedUrl;
+    iframe.title = "YouTube music player";
+    iframe.loading = "lazy";
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    iframe.allowFullscreen = true;
+    player.appendChild(iframe);
+  }
+}
+
 function makeSlug(value) {
   const latin = value
     .normalize("NFKD")
@@ -111,6 +159,10 @@ function getToggleState(key) {
   return Boolean(toggle?.checked);
 }
 
+function getPhotoPosition(index) {
+  return builderPhotoPositions[index] || { x: 50, y: 50 };
+}
+
 function updateBuilderPhotos() {
   const container = document.querySelector("[data-preview-photos]");
   if (!container) return;
@@ -122,6 +174,8 @@ function updateBuilderPhotos() {
       const image = document.createElement("img");
       image.src = builderPhotoUrls[index];
       image.alt = "صورة مضافة للصفحة";
+      const position = getPhotoPosition(index);
+      image.style.objectPosition = `${position.x}% ${position.y}%`;
       slot.appendChild(image);
     }
   });
@@ -146,17 +200,19 @@ function updateBuilderPreview() {
   const song = getBuilderValue("song");
   const date = getBuilderValue("date");
   const fontStyle = getBuilderValue("fontStyle");
+  const colorPalette = getBuilderValue("colorPalette") || "rose";
   const revealStyle = getBuilderValue("revealStyle");
 
   builderPreview.style.backgroundImage = `linear-gradient(180deg, rgba(33, 23, 26, 0.12), rgba(33, 23, 26, 0.7)), url("${theme.image}")`;
   builderPreview.dataset.theme = selectedTheme;
   builderPreview.dataset.fontStyle = fontStyle;
+  builderPreview.dataset.colorPalette = colorPalette;
   builderPreview.dataset.revealStyle = revealStyle;
   document.querySelector("[data-preview-title]").textContent = title;
   document.querySelector("[data-preview-message]").textContent = message;
   document.querySelector("[data-preview-recipient]").textContent = recipient;
   document.querySelector("[data-preview-occasion]").textContent = occasion;
-  document.querySelector("[data-preview-song]").textContent = normalizeSongLabel(song);
+  renderBuilderSong(song);
   document.querySelector("[data-preview-countdown]").textContent = formatBuilderDate(date);
 
   const timelineContainer = document.querySelector("[data-preview-timeline]");
@@ -199,16 +255,22 @@ function collectPayload(isPublished = false) {
     countdown_date: getBuilderValue("date") || null,
     theme: getSelectedBuilderTheme(),
     font_style: getBuilderValue("fontStyle"),
+    color_palette: getBuilderValue("colorPalette") || "rose",
     reveal_style: getBuilderValue("revealStyle"),
     privacy: getBuilderValue("privacy"),
     timeline: getTimelineItems(),
     enabled_sections: {
+      occasion: getToggleState("occasion"),
+      title: getToggleState("title"),
+      message: getToggleState("message"),
+      recipient: getToggleState("recipient"),
       song: getToggleState("song"),
       photos: getToggleState("photos"),
       countdown: getToggleState("countdown"),
       timeline: getToggleState("timeline"),
     },
-    photo_urls: [],
+    photo_urls: builderPhotoUrls,
+    photo_settings: builderPhotoPositions,
     is_published: isPublished,
     published_at: isPublished ? new Date().toISOString() : null,
     updated_at: new Date().toISOString(),
@@ -279,12 +341,50 @@ builderPreview?.addEventListener("pointerleave", () => {
   builderPreview.style.setProperty("--pointer-y", "0px");
 });
 
-builderPhotosInput?.addEventListener("change", () => {
-  builderPhotoUrls.forEach((url) => URL.revokeObjectURL(url));
-  builderPhotoUrls = Array.from(builderPhotosInput.files || [])
-    .slice(0, 3)
-    .map((file) => URL.createObjectURL(file));
+function readImageFile(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => resolve(reader.result));
+    reader.addEventListener("error", () => resolve(""));
+    reader.readAsDataURL(file);
+  });
+}
+
+builderPhotosInput?.addEventListener("change", async () => {
+  const files = Array.from(builderPhotosInput.files || []).slice(0, 3);
+  builderPhotoUrls = (await Promise.all(files.map(readImageFile))).filter(Boolean);
+  builderPhotoPositions = builderPhotoUrls.map((_, index) => builderPhotoPositions[index] || { x: 50, y: 50 });
   updateBuilderPhotos();
+});
+
+photoSlots.forEach((slot) => {
+  slot.addEventListener("pointerdown", (event) => {
+    const index = Number(slot.dataset.photoIndex);
+    if (!builderPhotoUrls[index]) return;
+    activePhotoDrag = { index };
+    slot.setPointerCapture(event.pointerId);
+    slot.classList.add("is-dragging");
+  });
+
+  slot.addEventListener("pointermove", (event) => {
+    if (!activePhotoDrag || activePhotoDrag.index !== Number(slot.dataset.photoIndex)) return;
+    const rect = slot.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+    builderPhotoPositions[activePhotoDrag.index] = { x: Math.round(x), y: Math.round(y) };
+    updateBuilderPhotos();
+  });
+
+  slot.addEventListener("pointerup", (event) => {
+    slot.releasePointerCapture(event.pointerId);
+    slot.classList.remove("is-dragging");
+    activePhotoDrag = null;
+  });
+
+  slot.addEventListener("pointercancel", () => {
+    slot.classList.remove("is-dragging");
+    activePhotoDrag = null;
+  });
 });
 
 saveDraftButton?.addEventListener("click", () => savePage(false));
