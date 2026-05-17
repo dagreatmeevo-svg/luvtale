@@ -201,14 +201,18 @@ function renderPublicBlock(block) {
   if (styles.align) item.style.textAlign = styles.align;
   if (styles.color) item.style.color = styles.color;
   if (styles.fontFamily) item.style.fontFamily = `"${styles.fontFamily}", "Readex Pro", sans-serif`;
+  if (styles.align) item.classList.add(`align-${styles.align}`);
+  if (styles.lineHeight) item.style.lineHeight = mapLineHeight(styles.lineHeight);
+  if (styles.letterSpacing) item.style.letterSpacing = mapLetterSpacing(styles.letterSpacing);
 
   if (block.type === "hero") {
+    item.classList.add(`size-${styles.size || "large"}`, `weight-${styles.weight || "bold"}`);
     item.innerHTML = `<span class="block-eyebrow">${escapeHtml(content.eyebrow)}</span><h1>${escapeHtml(content.title)}</h1><p>${escapeHtml(content.text)}</p>`;
   } else if (block.type === "text") {
     item.classList.add(`text-${content.preset || "paragraph"}`, `size-${styles.size || "normal"}`, `weight-${styles.weight || "regular"}`);
     item.innerHTML = `<p>${escapeHtml(content.text).replace(/\n/g, "<br />")}</p>`;
   } else if (block.type === "image") {
-    item.classList.add(`image-${styles.size || "medium"}`, `image-${styles.shape || "rounded"}`);
+    item.classList.add(`image-${styles.size || "medium"}`, `image-${styles.shape || "rounded"}`, `align-${styles.align || "center"}`);
     item.innerHTML = `<img src="${safeUrl(content.url)}" alt="${escapeHtml(content.alt || "")}" />`;
   } else if (block.type === "youtube") {
     const embed = getYouTubeEmbedUrl(content.url);
@@ -218,6 +222,7 @@ function renderPublicBlock(block) {
     item.classList.add(`gallery-${styles.columns || "3"}`, `gap-${styles.gap || "normal"}`, `radius-${styles.radius || "soft"}`);
     item.innerHTML = (content.images || []).map((url) => `<img src="${safeUrl(url)}" alt="" />`).join("");
   } else if (block.type === "countdown") {
+    item.classList.add(`countdown-${styles.variant || "premium"}`);
     item.innerHTML = `<span>${escapeHtml(content.label || "الموعد")}</span><strong>${formatCountdown(content.date)}</strong>`;
   } else if (block.type === "button") {
     item.classList.add(`button-${styles.variant || "filled"}`);
@@ -250,6 +255,14 @@ function escapeHtml(value = "") {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+function mapLineHeight(value) {
+  return { tight: "1.35", normal: "1.65", loose: "1.95" }[value] || "1.65";
+}
+
+function mapLetterSpacing(value) {
+  return { tight: "-0.01em", normal: "0", wide: "0.04em" }[value] || "0";
 }
 
 document.addEventListener("pointermove", (event) => {

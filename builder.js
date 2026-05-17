@@ -98,11 +98,11 @@ function createBlock(type, overrides = {}) {
   const defaults = {
     hero: {
       content: { eyebrow: "ذكرى سنوية", title: "كل يوم معك حكاية", text: "صنعت هذه الصفحة الصغيرة لأن بعض المشاعر تستحق مكانا أجمل من رسالة عادية." },
-      styles: { align: "right", color: "#ffffff", fontFamily: "Noto Kufi Arabic", size: "large" },
+      styles: { align: "right", color: "#ffffff", fontFamily: "Noto Kufi Arabic", size: "large", weight: "bold", lineHeight: "normal", letterSpacing: "normal" },
     },
     text: {
       content: { text: "اكتب نصا جديدا هنا", preset: "paragraph" },
-      styles: { align: "right", color: "#3b1420", fontFamily: "Readex Pro", size: "normal", weight: "regular", lineHeight: "normal" },
+      styles: { align: "right", color: "#3b1420", fontFamily: "Readex Pro", size: "normal", weight: "regular", lineHeight: "normal", letterSpacing: "normal" },
     },
     image: {
       content: { url: themeImages.friendship, alt: "صورة الصفحة" },
@@ -325,14 +325,18 @@ function renderBlock(block, editorMode = false) {
 
   const content = block.content || {};
   const styles = block.styles || {};
+  if (styles.align) item.classList.add(`align-${styles.align}`);
+  if (styles.lineHeight) item.style.lineHeight = mapLineHeight(styles.lineHeight);
+  if (styles.letterSpacing) item.style.letterSpacing = mapLetterSpacing(styles.letterSpacing);
 
   if (block.type === "hero") {
+    item.classList.add(`size-${styles.size || "large"}`, `weight-${styles.weight || "bold"}`);
     item.innerHTML = `<span class="block-eyebrow">${escapeHtml(content.eyebrow)}</span><h1>${escapeHtml(content.title)}</h1><p>${escapeHtml(content.text)}</p>`;
   } else if (block.type === "text") {
     item.classList.add(`text-${content.preset || "paragraph"}`, `size-${styles.size || "normal"}`, `weight-${styles.weight || "regular"}`);
     item.innerHTML = `<p>${escapeHtml(content.text).replace(/\n/g, "<br />")}</p>`;
   } else if (block.type === "image") {
-    item.classList.add(`image-${styles.size || "medium"}`, `image-${styles.shape || "rounded"}`);
+    item.classList.add(`image-${styles.size || "medium"}`, `image-${styles.shape || "rounded"}`, `align-${styles.align || "center"}`);
     item.innerHTML = `<img src="${safeUrl(content.url)}" alt="${escapeHtml(content.alt || "")}" />`;
   } else if (block.type === "youtube") {
     const embed = getYouTubeEmbedUrl(content.url);
@@ -342,6 +346,7 @@ function renderBlock(block, editorMode = false) {
     item.classList.add(`gallery-${styles.columns || "3"}`, `gap-${styles.gap || "normal"}`, `radius-${styles.radius || "soft"}`);
     item.innerHTML = (content.images || []).map((url) => `<img src="${safeUrl(url)}" alt="" />`).join("");
   } else if (block.type === "countdown") {
+    item.classList.add(`countdown-${styles.variant || "premium"}`);
     item.innerHTML = `<span>${escapeHtml(content.label || "الموعد")}</span><strong>${formatDateLabel(content.date)}</strong>`;
   } else if (block.type === "button") {
     item.classList.add(`button-${styles.variant || "filled"}`);
@@ -438,6 +443,7 @@ function blockSettingsMarkup(block) {
   if (block.type === "image") {
     return `${actions}
       <label>رابط الصورة<input data-path="content.url" dir="ltr" value="${escapeAttr(block.content.url)}" /></label>
+      <label>رفع صورة<input type="file" accept="image/*" data-image-upload /></label>
       <label>النص البديل<input data-path="content.alt" value="${escapeAttr(block.content.alt)}" /></label>
       <label>الشكل<select data-path="styles.shape">${option("rounded", "ناعم", block.styles.shape)}${option("square", "مربع", block.styles.shape)}${option("circle", "دائرة", block.styles.shape)}</select></label>
       <label>الحجم<select data-path="styles.size">${option("small", "صغير", block.styles.size)}${option("medium", "وسط", block.styles.size)}${option("large", "كبير", block.styles.size)}${option("full", "عرض كامل", block.styles.size)}</select></label>
@@ -454,8 +460,10 @@ function blockSettingsMarkup(block) {
   if (block.type === "gallery") {
     return `${actions}
       <label>روابط الصور<textarea data-list="content.images" rows="5" dir="ltr">${(block.content.images || []).join("\n")}</textarea></label>
+      <label>رفع صور<input type="file" accept="image/*" multiple data-gallery-upload /></label>
       <label>الأعمدة<select data-path="styles.columns">${option("2", "عمودان", block.styles.columns)}${option("3", "ثلاثة", block.styles.columns)}</select></label>
       <label>المسافة<select data-path="styles.gap">${option("tight", "قريبة", block.styles.gap)}${option("normal", "عادية", block.styles.gap)}${option("wide", "واسعة", block.styles.gap)}</select></label>
+      <label>الحواف<select data-path="styles.radius">${option("none", "بدون", block.styles.radius)}${option("soft", "ناعمة", block.styles.radius)}${option("round", "دائرية", block.styles.radius)}</select></label>
     `;
   }
   if (block.type === "button") {
@@ -492,7 +500,9 @@ function blockSettingsMarkup(block) {
     <label>النص<textarea data-path="content.text" rows="4">${escapeHtml(block.content.text)}</textarea></label>
     <label>الخلفية<input type="color" data-path="styles.background" value="${toColorInput(block.styles.background)}" /></label>
     <label>لون النص<input type="color" data-path="styles.color" value="${toColorInput(block.styles.color)}" /></label>
+    <label>المساحة<select data-path="styles.padding">${option("tight", "قليلة", block.styles.padding)}${option("normal", "عادية", block.styles.padding)}${option("wide", "واسعة", block.styles.padding)}</select></label>
     <label>الحواف<select data-path="styles.radius">${option("none", "بدون", block.styles.radius)}${option("soft", "ناعمة", block.styles.radius)}${option("round", "دائرية", block.styles.radius)}</select></label>
+    <label class="checkbox-label"><input type="checkbox" data-path="styles.border" ${block.styles.border ? "checked" : ""} /> إظهار الحد</label>
   `;
 }
 
@@ -504,6 +514,7 @@ function sharedTextControls(block) {
     <label>الخط<select data-path="styles.fontFamily">${fontOptions.map(([value, label]) => option(value, label, block.styles.fontFamily)).join("")}</select></label>
     <label>النمط<select data-path="styles.weight">${option("regular", "Regular", block.styles.weight)}${option("bold", "Bold", block.styles.weight)}</select></label>
     <label>ارتفاع السطر<select data-path="styles.lineHeight">${option("tight", "قريب", block.styles.lineHeight)}${option("normal", "عادي", block.styles.lineHeight)}${option("loose", "واسع", block.styles.lineHeight)}</select></label>
+    <label>تباعد الحروف<select data-path="styles.letterSpacing">${option("tight", "قريب", block.styles.letterSpacing)}${option("normal", "عادي", block.styles.letterSpacing)}${option("wide", "واسع", block.styles.letterSpacing)}</select></label>
   `;
 }
 
@@ -780,7 +791,7 @@ settingsPanel?.addEventListener("click", (event) => {
   if (action === "down") moveBlock(block.id, 1);
 });
 
-function handleSettingsInput(event) {
+async function handleSettingsInput(event) {
   const block = getSelectedBlock();
   const target = event.target;
   if (target.dataset.pageField) {
@@ -799,9 +810,33 @@ function handleSettingsInput(event) {
         return { date, title, description };
       })
       .filter((item) => item.date || item.title || item.description);
+  } else if (block && target.dataset.imageUpload !== undefined && target.files?.[0]) {
+    block.content.url = await readImageFile(target.files[0]);
+    block.content.alt ||= target.files[0].name.replace(/\.[^.]+$/, "");
+    renderSettings();
+  } else if (block && target.dataset.galleryUpload !== undefined && target.files?.length) {
+    block.content.images = await Promise.all([...target.files].map(readImageFile));
+    renderSettings();
   }
   renderPreview();
   renderBlockList();
+}
+
+function readImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => resolve(reader.result));
+    reader.addEventListener("error", () => reject(reader.error));
+    reader.readAsDataURL(file);
+  });
+}
+
+function mapLineHeight(value) {
+  return { tight: "1.35", normal: "1.65", loose: "1.95" }[value] || "1.65";
+}
+
+function mapLetterSpacing(value) {
+  return { tight: "-0.01em", normal: "0", wide: "0.04em" }[value] || "0";
 }
 
 document.querySelector("[data-add-toggle]")?.addEventListener("click", openAddMenu);
