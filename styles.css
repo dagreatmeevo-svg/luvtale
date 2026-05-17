@@ -998,6 +998,69 @@ h3 {
     color 0.25s ease;
 }
 
+.builder-page-preview[data-theme="ink"] {
+  animation: inkBackgroundDrift 18s ease-in-out infinite alternate;
+  background-position: center;
+  background-size: 118% auto;
+  color: #fff;
+}
+
+.builder-page-preview[data-theme="ink"]::before,
+.builder-page-preview[data-theme="ink"]::after {
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.builder-page-preview[data-theme="ink"]::before {
+  animation: inkPulse 7s ease-in-out infinite;
+  background:
+    radial-gradient(circle at calc(50% + var(--pointer-x, 0px)) calc(58% + var(--pointer-y, 0px)), rgba(255, 255, 255, 0.34), transparent 12rem),
+    linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.12), transparent 58%);
+  mix-blend-mode: screen;
+  z-index: 1;
+}
+
+.builder-page-preview[data-theme="ink"]::after {
+  animation: inkGrainShift 1.8s steps(2, end) infinite;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.16) 0 1px, transparent 2px),
+    radial-gradient(circle at 72% 48%, rgba(255, 255, 255, 0.12) 0 1px, transparent 2px);
+  background-size: 46px 46px, 32px 32px;
+  opacity: 0.36;
+  z-index: 1;
+}
+
+.builder-page-preview[data-theme="ink"] > * {
+  position: relative;
+  z-index: 2;
+}
+
+.builder-page-preview[data-theme="ink"] .builder-preview-overlay,
+.builder-page-preview[data-theme="ink"] .builder-preview-content {
+  transform: translate(var(--pointer-x, 0px), var(--pointer-y, 0px));
+  transition: transform 0.18s ease-out;
+}
+
+.builder-page-preview[data-theme="ink"] .builder-recipient,
+.builder-page-preview[data-theme="ink"] .builder-preview-song,
+.builder-page-preview[data-theme="ink"] .builder-preview-countdown,
+.builder-page-preview[data-theme="ink"] .builder-preview-timeline {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.builder-theme-card.animated-theme img {
+  filter: contrast(1.08) saturate(0.72);
+}
+
+.builder-theme-card.animated-theme.active {
+  box-shadow:
+    0 14px 28px rgba(59, 20, 32, 0.12),
+    0 0 0 3px rgba(33, 23, 26, 0.12);
+}
+
 .builder-preview-overlay {
   min-height: 280px;
   padding-top: 2rem;
@@ -1691,6 +1754,59 @@ h3 {
   min-height: 100vh;
 }
 
+.published-body[data-theme="ink"] {
+  animation: inkBackgroundDrift 20s ease-in-out infinite alternate;
+  background-attachment: fixed;
+  background-position: center;
+  background-size: 120% auto;
+  overflow-x: hidden;
+  position: relative;
+}
+
+.published-body[data-theme="ink"]::before,
+.published-body[data-theme="ink"]::after {
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+}
+
+.published-body[data-theme="ink"]::before {
+  animation: inkPulse 8s ease-in-out infinite;
+  background:
+    radial-gradient(circle at calc(50% + var(--pointer-x, 0px)) calc(55% + var(--pointer-y, 0px)), rgba(255, 255, 255, 0.24), transparent 16rem),
+    linear-gradient(110deg, transparent 16%, rgba(255, 255, 255, 0.12), transparent 62%);
+  mix-blend-mode: screen;
+  z-index: 0;
+}
+
+.published-body[data-theme="ink"]::after {
+  animation: inkGrainShift 1.6s steps(2, end) infinite;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.16) 0 1px, transparent 2px),
+    radial-gradient(circle at 72% 48%, rgba(255, 255, 255, 0.12) 0 1px, transparent 2px);
+  background-size: 48px 48px, 32px 32px;
+  opacity: 0.42;
+  z-index: 0;
+}
+
+.published-body[data-theme="ink"] .published-page,
+.published-body[data-theme="ink"] .published-empty {
+  position: relative;
+  z-index: 1;
+}
+
+.published-body[data-theme="ink"] .published-copy {
+  transform: translate(var(--pointer-x, 0px), var(--pointer-y, 0px));
+  transition: transform 0.18s ease-out;
+}
+
+.published-body[data-theme="ink"] .published-card,
+.published-body[data-theme="ink"] .published-recipient {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(255, 255, 255, 0.54);
+}
+
 .published-page {
   margin: 0 auto;
   max-width: 980px;
@@ -2375,6 +2491,37 @@ h3 {
   }
   50% {
     transform: rotate(3deg) translateY(-12px);
+  }
+}
+
+@keyframes inkBackgroundDrift {
+  0% {
+    background-position: 50% 50%;
+  }
+  100% {
+    background-position: 54% 46%;
+  }
+}
+
+@keyframes inkPulse {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.78;
+  }
+}
+
+@keyframes inkGrainShift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-10px, 7px, 0);
+  }
+  100% {
+    transform: translate3d(8px, -6px, 0);
   }
 }
 

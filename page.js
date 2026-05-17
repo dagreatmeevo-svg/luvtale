@@ -6,6 +6,7 @@ const publicThemes = {
   velvet: "assets/themes/velvet-love-letter.png",
   friendship: "assets/themes/polaroid-friendship-picnic.png",
   gothic: "assets/themes/gothic-midnight-rose.png",
+  ink: "assets/themes/ink-heart-noir.jpg",
   apology: "assets/themes/apology-rain-window.png",
   birthday: "assets/themes/birthday-aurora-glow.png",
   graduation: "assets/themes/golden-graduation-keepsake.png",
@@ -81,6 +82,7 @@ function renderTimeline(page) {
 function renderPage(page) {
   const themeImage = publicThemes[page.theme] || publicThemes.velvet;
   document.body.style.backgroundImage = `linear-gradient(180deg, rgba(33, 23, 26, 0.18), rgba(33, 23, 26, 0.84)), url("${themeImage}")`;
+  document.body.dataset.theme = page.theme || "velvet";
   document.title = `${page.title || "Luvtale"} - Luvtale`;
 
   setText("[data-public-occasion]", page.occasion || "Luvtale");
@@ -99,6 +101,19 @@ function renderPage(page) {
   renderPhotos(page);
   renderTimeline(page);
 }
+
+document.addEventListener("pointermove", (event) => {
+  if (document.body.dataset.theme !== "ink") return;
+  const x = `${(event.clientX / window.innerWidth - 0.5) * 24}px`;
+  const y = `${(event.clientY / window.innerHeight - 0.5) * 24}px`;
+  document.body.style.setProperty("--pointer-x", x);
+  document.body.style.setProperty("--pointer-y", y);
+});
+
+document.addEventListener("pointerleave", () => {
+  document.body.style.setProperty("--pointer-x", "0px");
+  document.body.style.setProperty("--pointer-y", "0px");
+});
 
 async function loadPublicPage() {
   const params = new URLSearchParams(window.location.search);

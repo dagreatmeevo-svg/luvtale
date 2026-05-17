@@ -29,6 +29,10 @@ const builderThemes = {
     image: "assets/themes/gothic-midnight-rose.png",
     occasion: "حب داكن",
   },
+  ink: {
+    image: "assets/themes/ink-heart-noir.jpg",
+    occasion: "رسالة حبر",
+  },
   apology: {
     image: "assets/themes/apology-rain-window.png",
     occasion: "اعتذار",
@@ -145,6 +149,7 @@ function updateBuilderPreview() {
   const revealStyle = getBuilderValue("revealStyle");
 
   builderPreview.style.backgroundImage = `linear-gradient(180deg, rgba(33, 23, 26, 0.12), rgba(33, 23, 26, 0.7)), url("${theme.image}")`;
+  builderPreview.dataset.theme = selectedTheme;
   builderPreview.dataset.fontStyle = fontStyle;
   builderPreview.dataset.revealStyle = revealStyle;
   document.querySelector("[data-preview-title]").textContent = title;
@@ -260,6 +265,19 @@ async function hydrateSession() {
 builderForm?.addEventListener("input", updateBuilderPreview);
 builderForm?.addEventListener("change", updateBuilderPreview);
 sectionToggles.forEach((toggle) => toggle.addEventListener("change", updateBuilderPreview));
+
+builderPreview?.addEventListener("pointermove", (event) => {
+  const rect = builderPreview.getBoundingClientRect();
+  const x = `${((event.clientX - rect.left) / rect.width - 0.5) * 18}px`;
+  const y = `${((event.clientY - rect.top) / rect.height - 0.5) * 18}px`;
+  builderPreview.style.setProperty("--pointer-x", x);
+  builderPreview.style.setProperty("--pointer-y", y);
+});
+
+builderPreview?.addEventListener("pointerleave", () => {
+  builderPreview.style.setProperty("--pointer-x", "0px");
+  builderPreview.style.setProperty("--pointer-y", "0px");
+});
 
 builderPhotosInput?.addEventListener("change", () => {
   builderPhotoUrls.forEach((url) => URL.revokeObjectURL(url));

@@ -56,6 +56,10 @@ const builderThemes = {
     image: "assets/themes/gothic-midnight-rose.png",
     occasion: "حب داكن",
   },
+  ink: {
+    image: "assets/themes/ink-heart-noir.jpg",
+    occasion: "رسالة حبر",
+  },
   apology: {
     image: "assets/themes/apology-rain-window.png",
     occasion: "اعتذار",
@@ -253,6 +257,7 @@ function updateBuilderPreview() {
   const date = getBuilderValue("date");
 
   builderPreview.style.backgroundImage = `linear-gradient(180deg, rgba(33, 23, 26, 0.14), rgba(33, 23, 26, 0.68)), url("${theme.image}")`;
+  builderPreview.dataset.theme = selectedTheme;
   document.querySelector("[data-preview-title]").textContent = title;
   document.querySelector("[data-preview-message]").textContent = message;
   document.querySelector("[data-preview-recipient]").textContent = recipient;
