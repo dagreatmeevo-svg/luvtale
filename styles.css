@@ -3750,6 +3750,12 @@ h3 {
   padding: 5rem 1rem;
 }
 
+.published-block-page .published-brand,
+.published-block-page .published-blocks {
+  position: relative;
+  z-index: 1;
+}
+
 .block-published-body {
   background-position: center;
   background-size: cover;
@@ -3793,6 +3799,10 @@ h3 {
     grid-template-columns: 1fr;
   }
 
+  .builder-topbar {
+    position: static;
+  }
+
   .template-grid-start {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -3807,6 +3817,20 @@ h3 {
     max-height: none;
   }
 
+  .block-settings-panel {
+    border-radius: 20px 20px 0 0;
+    bottom: 0;
+    box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.34);
+    max-height: 56vh;
+    overscroll-behavior: contain;
+    position: sticky;
+    z-index: 35;
+  }
+
+  .block-list-panel {
+    display: none;
+  }
+
   .builder-canvas-area {
     order: -1;
     padding: 1rem;
@@ -3814,6 +3838,16 @@ h3 {
 
   .block-preview-frame {
     max-width: 390px;
+  }
+
+  .block-preview-frame.desktop {
+    max-width: 390px;
+  }
+
+  .block-preview-frame.desktop .block-page-preview {
+    border: 12px solid #08080d;
+    border-radius: 34px;
+    min-height: 760px;
   }
 }
 
@@ -3826,6 +3860,31 @@ h3 {
   .builder-topbar-group,
   .builder-topbar-group:last-child {
     justify-content: center;
+  }
+
+  .builder-topbar {
+    gap: 0.65rem;
+    padding: 0.7rem;
+  }
+
+  .builder-tool-button,
+  .preview-switch button,
+  .add-element-head button,
+  .block-actions button,
+  .block-list-item button {
+    min-height: 2.45rem;
+    padding-inline: 0.65rem;
+  }
+
+  .block-settings-panel {
+    max-height: 62vh;
+  }
+
+  .block-preview-frame.mobile .block-page-preview,
+  .block-preview-frame.desktop .block-page-preview {
+    border-width: 8px;
+    border-radius: 28px;
+    min-height: 680px;
   }
 
   .block-actions {

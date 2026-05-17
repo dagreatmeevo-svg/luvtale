@@ -16,6 +16,7 @@ const publishResult = document.querySelector("[data-publish-result]");
 const publishLink = document.querySelector("[data-publish-link]");
 const sessionLabel = document.querySelector("[data-session-label]");
 const appStatus = document.querySelector("[data-app-status]");
+const mobileEditorQuery = window.matchMedia("(max-width: 980px)");
 
 const themeImages = {
   velvet: "assets/themes/velvet-love-letter.png",
@@ -254,6 +255,7 @@ function startTemplate(templateId) {
 }
 
 function renderEditor() {
+  syncResponsivePreviewMode();
   renderAddMenu();
   renderPreviewMode();
   renderPreview();
@@ -262,6 +264,7 @@ function renderEditor() {
 }
 
 function renderPreviewMode() {
+  syncResponsivePreviewMode();
   previewFrame.classList.toggle("mobile", state.previewMode === "mobile");
   previewFrame.classList.toggle("desktop", state.previewMode === "desktop");
   document.querySelectorAll("[data-preview-mode]").forEach((button) => {
@@ -548,6 +551,9 @@ function selectBlock(id) {
   renderPreview();
   renderBlockList();
   renderSettings();
+  if (mobileEditorQuery.matches) {
+    document.querySelector(".block-settings-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 function getSelectedBlock() {
@@ -598,6 +604,13 @@ function openAddMenu() {
 
 function closeAddMenu() {
   addMenu.hidden = true;
+}
+
+function syncResponsivePreviewMode() {
+  const isMobileEditor = mobileEditorQuery.matches;
+  document.body.classList.toggle("mobile-editor", isMobileEditor);
+  if (isMobileEditor) state.previewMode = "mobile";
+  document.querySelector("[data-preview-switch]")?.setAttribute("aria-hidden", String(isMobileEditor));
 }
 
 function setPath(target, path, value) {
@@ -849,10 +862,12 @@ document.querySelector("[data-open-start]")?.addEventListener("click", () => {
 });
 document.querySelectorAll("[data-preview-mode]").forEach((button) => {
   button.addEventListener("click", () => {
+    if (mobileEditorQuery.matches && button.dataset.previewMode === "desktop") return;
     state.previewMode = button.dataset.previewMode;
     renderEditor();
   });
 });
+mobileEditorQuery.addEventListener("change", renderEditor);
 saveDraftButton?.addEventListener("click", () => savePage(false));
 publishButton?.addEventListener("click", () => savePage(true));
 

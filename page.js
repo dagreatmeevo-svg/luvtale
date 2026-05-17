@@ -155,26 +155,12 @@ function renderBlockPage(page) {
   const background = page.background || {};
   document.body.className = "published-body block-published-body";
   document.body.dataset.theme = page.theme || "velvet";
-  document.body.dataset.pattern = background.pattern || "none";
-  document.body.dataset.animation = background.animation || "none";
-  document.body.dataset.animationSpeed = background.animationSpeed || "slow";
-  document.body.style.setProperty("--builder-bg-color", background.color || "#fffaf6");
-  document.body.style.setProperty("--builder-bg-overlay", `${Number(background.overlayOpacity || 0) / 100}`);
   document.title = `${page.title || "Luvtale"} - Luvtale`;
-
-  if (background.type === "gradient") {
-    document.body.style.backgroundImage = background.gradient || "linear-gradient(135deg, #3b1420, #b24a5b)";
-    document.body.style.backgroundColor = background.color || "#3b1420";
-  } else if (background.image) {
-    document.body.style.backgroundImage = `${background.gradient || "linear-gradient(180deg, rgba(33,23,26,.12), rgba(33,23,26,.7))"}, url("${background.image}")`;
-    document.body.style.backgroundColor = background.color || "#3b1420";
-  } else {
-    document.body.style.backgroundImage = "none";
-    document.body.style.backgroundColor = background.color || "#fffaf6";
-  }
+  applyBlockBackground(document.body, background);
 
   publicPage.hidden = false;
   publicPage.className = "published-block-page";
+  applyBlockBackground(publicPage, background);
   publicPage.innerHTML = `
     <div class="published-brand">
       <a class="brand" href="index.html">
@@ -189,6 +175,25 @@ function renderBlockPage(page) {
   [...page.blocks]
     .sort((a, b) => (a.order || 0) - (b.order || 0))
     .forEach((block) => container.appendChild(renderPublicBlock(block)));
+}
+
+function applyBlockBackground(element, background = {}) {
+  element.dataset.pattern = background.pattern || "none";
+  element.dataset.animation = background.animation || "none";
+  element.dataset.animationSpeed = background.animationSpeed || "slow";
+  element.style.setProperty("--builder-bg-color", background.color || "#fffaf6");
+  element.style.setProperty("--builder-bg-overlay", `${Number(background.overlayOpacity || 0) / 100}`);
+
+  if (background.type === "gradient") {
+    element.style.backgroundImage = background.gradient || "linear-gradient(135deg, #3b1420, #b24a5b)";
+    element.style.backgroundColor = background.color || "#3b1420";
+  } else if (background.image) {
+    element.style.backgroundImage = `${background.gradient || "linear-gradient(180deg, rgba(33,23,26,.12), rgba(33,23,26,.7))"}, url("${background.image}")`;
+    element.style.backgroundColor = background.color || "#3b1420";
+  } else {
+    element.style.backgroundImage = "none";
+    element.style.backgroundColor = background.color || "#fffaf6";
+  }
 }
 
 function renderPublicBlock(block) {
