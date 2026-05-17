@@ -40,9 +40,15 @@
           <button class="builder-tool-button" type="button" disabled title="قريبا">إعادة</button>
         </div>
 
-        <div class="preview-switch" data-preview-switch>
-          <button class="active" type="button" data-preview-mode="mobile">الجوال</button>
-          <button type="button" data-preview-mode="desktop">سطح المكتب</button>
+        <div class="builder-project-center">
+          <div class="builder-project-title">
+            <strong>صفحة Luvtale</strong>
+            <span>FREE</span>
+          </div>
+          <div class="preview-switch" data-preview-switch>
+            <button class="active" type="button" data-preview-mode="mobile">الجوال</button>
+            <button type="button" data-preview-mode="desktop">سطح المكتب</button>
+          </div>
         </div>
 
         <div class="builder-topbar-group">
@@ -63,6 +69,13 @@
 
       <div class="builder-workspace">
         <aside class="block-settings-panel">
+          <div class="inspector-toolbar" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
           <div class="panel-header">
             <span data-selected-kind>الخلفية</span>
             <button class="text-link" type="button" data-select-background>إعدادات الصفحة</button>
@@ -76,12 +89,31 @@
         </aside>
 
         <section class="builder-canvas-area" aria-label="معاينة الصفحة">
+          <div class="canvas-ruler" aria-hidden="true"></div>
           <div class="block-preview-frame mobile" data-preview-frame>
             <div class="block-page-preview" data-builder-preview></div>
+          </div>
+          <div class="canvas-floating-toolbar" aria-hidden="true">
+            <span>↖</span>
+            <span>✋</span>
+            <span>●</span>
+            <span>☼</span>
+            <strong>50%</strong>
+            <button type="button" tabindex="-1">ترقية</button>
           </div>
         </section>
 
         <aside class="block-list-panel">
+          <div class="builder-panel-tabs">
+            <button class="active" type="button">الصفحات</button>
+            <button type="button">الطبقات</button>
+            <button type="button">الأصول</button>
+          </div>
+          <div class="panel-search" aria-hidden="true">بحث...</div>
+          <div class="panel-section-title">
+            <span>التصميم</span>
+            <button class="text-link" type="button" data-add-inline>+</button>
+          </div>
           <div class="panel-header">
             <span>البلوكات</span>
             <button class="text-link" type="button" data-add-inline>إضافة</button>
