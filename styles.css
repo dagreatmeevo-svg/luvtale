@@ -1838,8 +1838,10 @@ h3 {
 }
 
 .landing-simple {
-  background: #21171a;
-  color: #fff;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(231, 111, 100, 0.13), transparent 28rem),
+    linear-gradient(180deg, #fffaf6 0%, #f8efe6 46%, #fffaf6 100%);
+  color: var(--ink);
   min-height: 100vh;
   overflow-x: hidden;
   position: relative;
@@ -1847,12 +1849,12 @@ h3 {
 
 .landing-simple::before {
   background:
-    linear-gradient(135deg, rgba(178, 74, 91, 0.72), rgba(59, 20, 32, 0.2), rgba(127, 36, 56, 0.78)),
+    linear-gradient(135deg, rgba(255, 250, 246, 0.9), rgba(231, 111, 100, 0.22), rgba(201, 154, 69, 0.2)),
     url("assets/themes/cosmic-long-distance.png") center/cover;
   content: "";
   height: 62vh;
   inset: 0 0 auto;
-  opacity: 0.82;
+  opacity: 0.34;
   pointer-events: none;
   position: absolute;
   z-index: 0;
@@ -1864,21 +1866,12 @@ h3 {
   z-index: 1;
 }
 
-.landing-simple .button-primary {
-  background: var(--rose);
-  box-shadow: 0 16px 40px rgba(178, 74, 91, 0.26);
-}
-
-.landing-simple .button-secondary {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #fff;
-}
-
 .landing-menu {
-  background: transparent;
+  background: rgba(255, 250, 246, 0.74);
   border: 0;
-  color: rgba(255, 255, 255, 0.56);
+  border-radius: 999px;
+  box-shadow: 0 12px 26px rgba(59, 20, 32, 0.08);
+  color: var(--wine);
   cursor: pointer;
   font: inherit;
   font-size: 1.6rem;
@@ -1901,8 +1894,10 @@ h3 {
 
 .hero-mark {
   align-items: center;
-  border: 2px solid rgba(255, 255, 255, 0.52);
+  background: linear-gradient(135deg, var(--wine), var(--rose), var(--coral));
+  border: 0;
   border-radius: 8px;
+  color: #fff;
   display: inline-flex;
   height: 4.4rem;
   justify-content: center;
@@ -1919,7 +1914,7 @@ h3 {
 }
 
 .simple-hero h1 {
-  color: #fff;
+  color: var(--wine);
   font-family: "Readex Pro", "Noto Kufi Arabic", sans-serif;
   font-size: clamp(2.4rem, 8vw, 4.2rem);
   line-height: 1;
@@ -1927,7 +1922,7 @@ h3 {
 }
 
 .simple-hero p {
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--muted);
   font-size: 0.98rem;
   margin-bottom: 1.35rem;
   max-width: 560px;
@@ -1941,9 +1936,10 @@ h3 {
 }
 
 .tiny-button {
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid var(--line);
   border-radius: 4px;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--rose-dark);
   font-size: 0.72rem;
   font-weight: 900;
   margin-top: 2.8rem;
@@ -1951,7 +1947,7 @@ h3 {
 }
 
 .flow-line {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--line);
   height: 130px;
   margin: 0 auto;
   width: 1px;
@@ -1965,25 +1961,25 @@ h3 {
 }
 
 .simple-section h2,
-.pro-section h2,
+.simple-pricing h2,
 .sound-good h2 {
-  color: #fff;
+  color: var(--wine);
   font-family: "Readex Pro", "Noto Kufi Arabic", sans-serif;
   font-size: clamp(2rem, 5vw, 3.3rem);
   line-height: 1.18;
 }
 
 .simple-section p,
-.pro-section > p,
+.simple-pricing .section-heading p,
 .sound-good p {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--muted);
   margin: 0 auto;
   max-width: 560px;
 }
 
 .simple-showcase,
 .split-feature,
-.pro-section,
+.simple-pricing,
 .sound-good {
   margin: 0 auto;
   max-width: 1040px;
@@ -1993,8 +1989,8 @@ h3 {
 
 .simple-showcase::after,
 .split-feature::after,
-.pro-section::after {
-  background: rgba(255, 255, 255, 0.14);
+.simple-pricing::after {
+  background: var(--line);
   content: "";
   height: 110px;
   left: 50%;
@@ -2071,7 +2067,9 @@ h3 {
 
 .feature-art {
   align-items: center;
-  background: linear-gradient(135deg, rgba(178, 74, 91, 0.4), rgba(255, 250, 246, 0.14));
+  background:
+    linear-gradient(135deg, rgba(178, 74, 91, 0.14), rgba(201, 154, 69, 0.18)),
+    rgba(255, 255, 255, 0.42);
   display: flex;
   justify-content: center;
   min-height: 360px;
@@ -2118,18 +2116,18 @@ h3 {
 }
 
 .feature-copy h2 {
-  color: #fff;
+  color: var(--wine);
   font-family: "Readex Pro", "Noto Kufi Arabic", sans-serif;
   font-size: clamp(1.8rem, 4vw, 2.4rem);
 }
 
 .feature-copy p {
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--muted);
   margin: 0 auto;
   max-width: 320px;
 }
 
-.pro-section {
+.simple-pricing {
   padding-top: 6rem;
   text-align: center;
 }
@@ -2183,8 +2181,10 @@ h3 {
 }
 
 .sound-good {
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: 0 18px 50px rgba(59, 20, 32, 0.08);
   margin-bottom: 5rem;
   margin-top: 6rem;
   max-width: 520px;
@@ -2197,7 +2197,7 @@ h3 {
 }
 
 .simple-footer {
-  color: rgba(255, 255, 255, 0.36);
+  color: var(--muted);
   display: flex;
   flex-wrap: wrap;
   font-size: 0.78rem;
@@ -2207,7 +2207,7 @@ h3 {
 }
 
 .simple-footer a:hover {
-  color: #fff;
+  color: var(--rose-dark);
 }
 
 .pricing-grid {
@@ -2658,7 +2658,7 @@ h3 {
 
   .simple-showcase::after,
   .split-feature::after,
-  .pro-section::after {
+  .simple-pricing::after {
     height: 64px;
   }
 }
