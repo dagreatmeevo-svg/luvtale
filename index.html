@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Luvtale منصة لإنشاء صفحات ويب عاطفية من صفحة واحدة للحب، أعياد الميلاد، الاعتذارات، الذكريات، التخرج، واللحظات الخاصة."
+      content="Luvtale منصة لإنشاء صفحات عاطفية بسيطة من صفحة واحدة للحب، الميلاد، الاعتذار، الذكريات، والتخرج."
     />
-    <title>Luvtale - صفحات عاطفية بلينك واحد</title>
+    <title>Luvtale - صفحات عاطفية بسيطة</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,438 +16,151 @@
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
-    <header class="site-header" data-header>
-      <a class="brand" href="#top" aria-label="العودة إلى بداية Luvtale">
-        <span class="brand-mark">L</span>
-        <span>Luvtale</span>
-      </a>
-
-      <button class="nav-toggle" type="button" aria-label="فتح القائمة" aria-expanded="false" data-nav-toggle>
-        <span></span>
-        <span></span>
-      </button>
-
-      <nav class="site-nav" data-nav>
-        <a href="#how">طريقة العمل</a>
-        <a href="#themes">الثيمات</a>
-        <a href="#pricing">الأسعار</a>
-        <a href="#faq">الأسئلة</a>
-        <a class="nav-cta" href="auth.html">تسجيل الدخول</a>
-      </nav>
-    </header>
+  <body class="landing-simple">
+    <button class="landing-menu" type="button" aria-label="القائمة">≡</button>
 
     <main id="top">
-      <section class="hero section" data-reveal>
-        <div class="hero-copy">
-          <p class="eyebrow">للحب، الميلاد، الاعتذار، الذكرى، وكل يوم يستحق أن يُحفظ</p>
-          <h1>حوّل لحظتك الخاصة إلى صفحة ويب جميلة.</h1>
-          <p class="hero-text">
-            أنشئ صفحة شخصية من صفحة واحدة فيها صور، أغنية، ذكريات، عدّاد، وخط زمني مع رابط جاهز للمشاركة.
-            اختر الثيم، اكتب قصتك، عاينها على الجوال، ثم انشرها عندما تشعر أنها صارت مثالية.
-          </p>
-          <div class="hero-actions">
-            <a class="button button-primary magnetic" href="auth.html">اصنع Luvtale</a>
-            <a class="button button-secondary" href="#examples">شاهد أمثلة</a>
-          </div>
-          <div class="hero-proof" aria-label="استخدامات Luvtale">
-            <span>رسائل حب</span>
-            <span>مفاجآت ميلاد</span>
-            <span>خط زمني للذكريات</span>
+      <section class="simple-hero">
+        <div class="hero-mark">
+          <span>L</span>
+        </div>
+        <h1>Luvtale</h1>
+        <p>صفحات عاطفية بسيطة، جميلة، ومتجاوبة لأي لحظة تقريباً.</p>
+        <div class="simple-actions">
+          <a class="button button-primary" href="auth.html">اختر نقطة بداية</a>
+          <a class="button button-secondary" href="auth.html">تسجيل الدخول</a>
+        </div>
+        <a class="tiny-button" href="#what">ما هو Luvtale؟</a>
+      </section>
+
+      <div class="flow-line" aria-hidden="true"></div>
+
+      <section class="simple-section intro" id="what">
+        <h2>ابنِ صفحة واحدة لأي لحظة تقريباً</h2>
+        <p>
+          سواء كانت رسالة حب، اعتذار، عيد ميلاد، ذكرى، صداقة، أو تخرج،
+          يمنحك Luvtale طريقة بسيطة لصنع صفحة شخصية ومشاركتها كرابط.
+        </p>
+      </section>
+
+      <section class="simple-showcase" aria-label="أمثلة Luvtale">
+        <div class="wide-preview memory-preview">
+          <img src="assets/themes/velvet-love-letter.png" alt="ثيم رسالة حب" />
+          <div>
+            <span>Love Letter</span>
+            <strong>رسالة لا تبدو كرسالة عادية</strong>
           </div>
         </div>
-
-        <div class="hero-visual" aria-label="معاينة صفحة Luvtale على الجوال">
-          <div class="phone-shell main-phone">
-            <div class="phone-screen">
-              <div class="story-cover">
-                <img
-                  src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=900&q=80"
-                  alt="يدين ترسمان قلبا أمام الغروب"
-                />
-                <div class="story-cover-text">
-                  <span>قصة ذكرى سنوية</span>
-                  <strong>٣٦٥ يوم من حكايتنا</strong>
-                </div>
-              </div>
-              <div class="music-card">
-                <span class="music-icon">♪</span>
-                <div>
-                  <strong>أغنيتنا</strong>
-                  <span>تعمل الآن من يوتيوب</span>
-                </div>
-              </div>
-              <div class="countdown-card">
-                <span>المفاجأة القادمة بعد</span>
-                <strong data-countdown>03 أيام 14 ساعة 22 دقيقة</strong>
-              </div>
-              <div class="timeline-mini">
-                <div>
-                  <span></span>
-                  <p>أول رسالة</p>
-                </div>
-                <div>
-                  <span></span>
-                  <p>أول لقاء</p>
-                </div>
-                <div>
-                  <span></span>
-                  <p>اليوم</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="floating-note note-top">
-            <span>معاينة مباشرة</span>
-            <strong>جاهزة للجوال</strong>
-          </div>
-          <div class="floating-note note-bottom">
-            <span>رابط المشاركة</span>
-            <strong class="latin">luvtale.co/maya</strong>
+        <div class="wide-preview card-preview">
+          <img src="assets/themes/cosmic-long-distance.png" alt="ثيم حب بعيد" />
+          <div>
+            <span>Long Distance</span>
+            <strong>مسافة بين نجمين</strong>
           </div>
         </div>
       </section>
 
-      <section class="trust-strip" aria-label="المناسبات المدعومة">
-        <p>مصممة لرسائل الحب، أعياد الميلاد، الاعتذارات، الذكريات السنوية، الصداقة، التخرج، واللحظات التي لا تتكرر.</p>
-      </section>
-
-      <section class="section steps" id="how" data-reveal>
-        <div class="section-heading">
-          <p class="eyebrow">طريقة العمل</p>
-          <h2>من فكرة بسيطة إلى رابط قابل للمشاركة خلال دقائق.</h2>
+      <section class="split-feature">
+        <div class="feature-art">
+          <img src="assets/themes/polaroid-friendship-picnic.png" alt="ثيم صداقة" />
         </div>
-        <div class="step-grid">
-          <article>
-            <span>01</span>
-            <h3>اختر المناسبة</h3>
-            <p>ابدأ بالحب، الميلاد، الاعتذار، الذكرى، الصداقة، التخرج، أو أي سبب خاص بك.</p>
-          </article>
-          <article>
-            <span>02</span>
-            <h3>اختر الثيم</h3>
-            <p>اختر مزاج الصفحة: رومانسي ناعم، رسالة ليلية، ألبوم صور، أو دفتر ذكريات دافئ.</p>
-          </article>
-          <article>
-            <span>03</span>
-            <h3>أضف التفاصيل</h3>
-            <p>ارفع الصور، اكتب النص، أضف أغنية من يوتيوب، وابنِ عدّادا أو خطا زمنيا للذكريات.</p>
-          </article>
-          <article>
-            <span>04</span>
-            <h3>عاين وانشر</h3>
-            <p>شاهد الصفحة على الجوال، عدّل الإحساس النهائي، ثم انشرها وأرسل الرابط.</p>
-          </article>
+        <div class="feature-copy">
+          <h2>بسيط</h2>
+          <p>ابدأ بثيم جاهز أو صفحة فارغة، ثم اجعلها لك بالكامل.</p>
         </div>
       </section>
 
-      <section class="section occasions" id="themes" data-reveal>
-        <div class="section-heading">
-          <p class="eyebrow">ثيمات حسب المناسبة</p>
-          <h2>ابدأ من الشعور، ثم اجعل الصفحة تشبه قصتك.</h2>
+      <section class="split-feature reverse">
+        <div class="feature-copy">
+          <h2>متجاوب</h2>
+          <p>يبدو جميلاً من أول مرة، من الهاتف إلى الشاشات الأكبر.</p>
         </div>
-        <div class="occasion-grid">
-          <article class="occasion-card tall">
-            <img
-              src="https://images.unsplash.com/photo-1494774157365-9e04c6720e47?auto=format&fit=crop&w=900&q=80"
-              alt="ورود وطاولة رومانسية"
-            />
+        <div class="feature-art phone-art">
+          <img src="assets/themes/birthday-aurora-glow.png" alt="ثيم عيد ميلاد" />
+        </div>
+      </section>
+
+      <section class="split-feature">
+        <div class="feature-art collage-art">
+          <img src="assets/themes/apology-rain-window.png" alt="ثيم اعتذار" />
+          <img src="assets/themes/gothic-midnight-rose.png" alt="ثيم رومانسي داكن" />
+          <img src="assets/themes/golden-graduation-keepsake.png" alt="ثيم تخرج" />
+        </div>
+        <div class="feature-copy">
+          <h2>مجاني للبدء</h2>
+          <p>ابنِ وعاين صفحتك مجاناً، ثم انشر عندما تصبح جاهزة.</p>
+        </div>
+      </section>
+
+      <section class="pro-section" id="pricing">
+        <h2>اختياري: Pro</h2>
+        <p>رقِّ تجربة Luvtale للحصول على مزايا إضافية للصفحات الأكثر خصوصية.</p>
+
+        <div class="pro-grid">
+          <article>
+            <span>✓</span>
             <div>
-              <span>للذكرى السنوية</span>
-              <h3>قصة الذكرى</h3>
+              <h3>روابط مخصصة</h3>
+              <p>انشر الصفحة برابط واضح وسهل المشاركة.</p>
             </div>
           </article>
-          <article class="occasion-card">
-            <img
-              src="https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=900&q=80"
-              alt="كيكة عيد ميلاد مع شموع"
-            />
+          <article>
+            <span>✓</span>
             <div>
-              <span>لأعياد الميلاد</span>
-              <h3>وهج الميلاد</h3>
+              <h3>صفحات أكثر</h3>
+              <p>اصنع أكثر من صفحة للحظات مختلفة من نفس الحساب.</p>
             </div>
           </article>
-          <article class="occasion-card">
-            <img
-              src="https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=900&q=80"
-              alt="أضواء على شكل قلوب"
-            />
+          <article>
+            <span>✓</span>
             <div>
-              <span>للاعتذار</span>
-              <h3>رسالة آسف</h3>
+              <h3>ثيمات بريميوم</h3>
+              <p>خلفيات ومؤثرات أكثر فخامة للصفحات المهمة.</p>
             </div>
           </article>
-          <article class="occasion-card">
-            <img
-              src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=80"
-              alt="قبعات تخرج في الهواء"
-            />
+          <article>
+            <span>✓</span>
             <div>
-              <span>للتخرج</span>
-              <h3>لحظة ذهبية</h3>
+              <h3>مكونات وإضافات</h3>
+              <p>أغنية، عدّاد، خط ذكريات، صور، وأقسام قابلة للتخصيص.</p>
             </div>
           </article>
-          <article class="occasion-card">
-            <img
-              src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80"
-              alt="أصدقاء يحتفلون معا"
-            />
+          <article>
+            <span>✓</span>
             <div>
-              <span>للصداقة</span>
-              <h3>صفحة الصديق</h3>
+              <h3>تحليلات بسيطة</h3>
+              <p>اعرف متى تم فتح الصفحة وعدد الزيارات لاحقاً.</p>
+            </div>
+          </article>
+          <article>
+            <span>✓</span>
+            <div>
+              <h3>بدون علامة</h3>
+              <p>أزل علامة Luvtale من أسفل الصفحة المنشورة.</p>
             </div>
           </article>
         </div>
+
+        <div class="pricing-note">
+          <strong>ابدأ مجاناً.</strong>
+          <span>جرّب Pro لاحقاً عندما تحتاج مزايا النشر المتقدمة.</span>
+        </div>
+        <a class="button button-secondary" href="auth.html">اعرف المزيد</a>
       </section>
 
-      <section class="section features" data-reveal>
-        <div class="section-heading">
-          <p class="eyebrow">المميزات</p>
-          <h2>كل ما تحتاجه لتجعل الصفحة شخصية فعلا.</h2>
-        </div>
-        <div class="feature-grid">
-          <article>
-            <span class="feature-icon">✦</span>
-            <h3>بناء حسب المناسبة</h3>
-            <p>تدفقات مصممة للحظات حقيقية، وليس قوالب فارغة تبدأ منها وحدك.</p>
-          </article>
-          <article>
-            <span class="feature-icon">▣</span>
-            <h3>معارض صور</h3>
-            <p>أضف الصورة التي تحمل القصة، أو ألبوما كاملا من الذكريات.</p>
-          </article>
-          <article>
-            <span class="feature-icon">♪</span>
-            <h3>أغنية من يوتيوب</h3>
-            <p>اجعل الصفحة تبدأ بالصوت الذي يعرفه الطرف الآخر قبل أن يقرأ.</p>
-          </article>
-          <article>
-            <span class="feature-icon">⏱</span>
-            <h3>عدّاد انتظار</h3>
-            <p>اصنع ترقبا لميلاد، رحلة، مفاجأة، عرض، أو موعد خاص.</p>
-          </article>
-          <article>
-            <span class="feature-icon">⌁</span>
-            <h3>خط زمني للذكريات</h3>
-            <p>حوّل التواريخ والتفاصيل الصغيرة إلى حكاية قابلة للحفظ.</p>
-          </article>
-          <article>
-            <span class="feature-icon">↗</span>
-            <h3>رابط مشاركة</h3>
-            <p>انشر صفحة جاهزة للجوال وأرسلها في أي مكان برابط واحد.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section preview" id="examples" data-reveal>
-        <div class="preview-copy">
-          <p class="eyebrow">معاينة تفاعلية</p>
-          <h2>مصممة لتبدو جميلة على كل شاشة جوال.</h2>
-          <p>
-            صفحات Luvtale مبنية للطريقة التي تصل بها الرسائل العاطفية فعلا:
-            رابط في رسالة، جوال في اليد، أغنية تعمل، وذكرى يمكن الرجوع لها لاحقا.
-          </p>
-          <a class="button button-primary magnetic" href="auth.html">ابدأ التصميم</a>
-        </div>
-        <div class="preview-stage">
-          <button class="template-chip active" type="button" data-preview="romance">رومانسية ناعمة</button>
-          <button class="template-chip" type="button" data-preview="birthday">وهج الميلاد</button>
-          <button class="template-chip" type="button" data-preview="letter">رسالة ليلية</button>
-          <div class="phone-shell preview-phone">
-            <div class="phone-screen preview-screen" data-preview-screen>
-              <div class="preview-hero">
-                <span>رومانسية ناعمة</span>
-                <strong>للشخص الذي يشبه البيت</strong>
-              </div>
-              <div class="preview-message">صنعت هذه الصفحة الصغيرة لأن بعض المشاعر تحتاج أكثر من رسالة عادية.</div>
-              <div class="preview-gallery">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-              <div class="preview-link">معاينة النشر</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section templates" data-reveal>
-        <div class="section-heading">
-          <p class="eyebrow">القوالب</p>
-          <h2>اختر مزاجا يعرف كيف يفتح الكلام.</h2>
-        </div>
-        <div class="template-grid">
-          <article>
-            <img class="theme-image" src="assets/themes/velvet-love-letter.png" alt="خلفية ثيم رسالة حب مخملية" />
-            <h3>رسالة مخملية</h3>
-            <p>ورود داكنة، ورق قديم، وضوء شموع لحب عميق وراقي.</p>
-          </article>
-          <article>
-            <img class="theme-image" src="assets/themes/polaroid-friendship-picnic.png" alt="خلفية ثيم صداقة وذكريات بولارويد" />
-            <h3>نزهة الأصدقاء</h3>
-            <p>دفء، بولارويد، ألوان مرحة، ومساحة مثالية لصفحات الصداقة.</p>
-          </article>
-          <article>
-            <img class="theme-image" src="assets/themes/gothic-midnight-rose.png" alt="خلفية ثيم رومانسي قوطي داكن" />
-            <h3>وردة منتصف الليل</h3>
-            <p>قوطية، فاخرة، وغامضة لرسائل الحب الداكنة والدرامية.</p>
-          </article>
-          <article>
-            <img class="theme-image" src="assets/themes/apology-rain-window.png" alt="خلفية ثيم اعتذار عند نافذة ممطرة" />
-            <h3>نافذة الاعتذار</h3>
-            <p>مطر، ضوء مدينة، ورسالة هادئة للكلام الذي يحتاج صدقا.</p>
-          </article>
-          <article>
-            <img class="theme-image" src="assets/themes/birthday-aurora-glow.png" alt="خلفية ثيم عيد ميلاد مضيء" />
-            <h3>وهج الميلاد</h3>
-            <p>بالونات شفافة، أضواء ناعمة، واحتفال يبدو مثل مفاجأة راقية.</p>
-          </article>
-          <article>
-            <img class="theme-image" src="assets/themes/golden-graduation-keepsake.png" alt="خلفية ثيم تخرج ذهبي" />
-            <h3>تخرج ذهبي</h3>
-            <p>ذهبي، أنيق، ومناسب للتخرج والإنجازات التي تستحق الاحتفال.</p>
-          </article>
-          <article>
-            <img class="theme-image" src="assets/themes/cosmic-long-distance.png" alt="خلفية ثيم حب بعيد وسماء كونية" />
-            <h3>مسافة بين نجمين</h3>
-            <p>سماء حالمة، نجوم متصلة، ومزاج مثالي للحب البعيد.</p>
-          </article>
-        </div>
-        <div class="center-action">
-          <a class="button button-secondary" href="auth.html">استكشف الثيمات</a>
-        </div>
-      </section>
-
-      <section class="section pricing" id="pricing" data-reveal>
-        <div class="section-heading">
-          <p class="eyebrow">الأسعار</p>
-          <h2>ابدأ مجانا. انشر عندما تصبح الصفحة كما تريد.</h2>
-          <p>صمّم وعاين بدون ضغط. ادفع فقط عندما تكون الصفحة جاهزة للمشاركة.</p>
-        </div>
-        <div class="pricing-grid">
-          <article class="price-card">
-            <span class="plan-label">مجاني</span>
-            <h3>$0</h3>
-            <p>أنشئ وعدّل وعاين صفحتك.</p>
-            <ul>
-              <li>إنشاء صفحات</li>
-              <li>معاينة الثيمات</li>
-              <li>إضافة نصوص وصور وموسيقى</li>
-              <li>علامة Luvtale</li>
-            </ul>
-            <a class="button button-secondary" href="auth.html">ابدأ مجانا</a>
-          </article>
-          <article class="price-card featured">
-            <span class="plan-label">نشر</span>
-            <h3>$5</h3>
-            <p>أرسل صفحة مباشرة برابط واضح.</p>
-            <ul>
-              <li>صفحة واحدة قابلة للمشاركة</li>
-              <li>رابط عام</li>
-              <li>تجربة محسنة للجوال</li>
-              <li>تخصيص أساسي</li>
-            </ul>
-            <a class="button button-primary magnetic" href="auth.html">انشر صفحة</a>
-          </article>
-          <article class="price-card">
-            <span class="plan-label">بريميوم</span>
-            <h3>$12</h3>
-            <p>اجعل الصفحة أكثر خصوصية وشخصية.</p>
-            <ul>
-              <li>ثيمات مميزة</li>
-              <li>رابط مخصص</li>
-              <li>إزالة العلامة</li>
-              <li>حماية بكلمة مرور</li>
-            </ul>
-            <a class="button button-secondary" href="auth.html">رقّ الصفحة</a>
-          </article>
-        </div>
-      </section>
-
-      <section class="section reactions" data-reveal>
-        <div class="section-heading">
-          <p class="eyebrow">ردود الفعل</p>
-          <h2>مصممة للرسائل التي يحتفظ بها الناس.</h2>
-        </div>
-        <div class="reaction-grid">
-          <article>
-            <p>“حسّيتها عالم صغير كامل لنا.”</p>
-            <span>صفحة ذكرى سنوية</span>
-          </article>
-          <article>
-            <p>“دخلت أسمع الأغنية، وبقيت أقرأ الخط الزمني.”</p>
-            <span>مفاجأة ميلاد</span>
-          </article>
-          <article>
-            <p>“قالت ما لم أستطع وضعه في رسالة اعتذار عادية.”</p>
-            <span>صفحة اعتذار</span>
-          </article>
-        </div>
-      </section>
-
-      <section class="section faq" id="faq" data-reveal>
-        <div class="section-heading">
-          <p class="eyebrow">الأسئلة الشائعة</p>
-          <h2>أسئلة قبل أن تصنع صفحتك؟</h2>
-        </div>
-        <div class="faq-list">
-          <details open>
-            <summary>ما هو Luvtale؟</summary>
-            <p>Luvtale أداة بسيطة لإنشاء صفحات ويب عاطفية من صفحة واحدة للأشخاص واللحظات المهمة.</p>
-          </details>
-          <details>
-            <summary>هل أحتاج خبرة في التصميم أو البرمجة؟</summary>
-            <p>لا. اختر ثيما، أضف محتواك، عاين الصفحة، ثم انشرها.</p>
-          </details>
-          <details>
-            <summary>هل يمكنني إضافة أغنية؟</summary>
-            <p>نعم. يمكنك إضافة أغنية من يوتيوب لتجعل الصفحة أكثر شخصية.</p>
-          </details>
-          <details>
-            <summary>هل يناسب أعياد الميلاد أو الصداقة؟</summary>
-            <p>نعم. Luvtale يدعم الحب، أعياد الميلاد، الاعتذارات، الذكريات السنوية، الصداقة، التخرج، وأكثر.</p>
-          </details>
-          <details>
-            <summary>هل يمكنني المعاينة قبل النشر؟</summary>
-            <p>نعم. يمكنك بناء الصفحة ومعاينتها قبل أن تقرر نشرها.</p>
-          </details>
-          <details>
-            <summary>ماذا يحدث بعد النشر؟</summary>
-            <p>تحصل على رابط قابل للمشاركة يمكنك إرساله برسالة، أو عبر السوشيال، أو كرمز QR لاحقا.</p>
-          </details>
-          <details>
-            <summary>هل الصفحة مناسبة للجوال؟</summary>
-            <p>نعم. صفحات Luvtale مصممة أساسا لتجربة الجوال.</p>
-          </details>
-          <details>
-            <summary>هل يمكنني التعديل بعد النشر؟</summary>
-            <p>نعم. يمكنك تحديث صفحتك بعد نشرها.</p>
-          </details>
-          <details>
-            <summary>هل توجد خطة مجانية؟</summary>
-            <p>يمكنك الإنشاء والمعاينة مجانا، مع خيارات مدفوعة للنشر أو المميزات المميزة.</p>
-          </details>
-        </div>
-      </section>
-
-      <section class="final-cta" id="start" data-reveal>
-        <p class="eyebrow">اصنع شيئا يمكن الاحتفاظ به</p>
-        <h2>جاهز تجعل يوم شخص ما أجمل؟</h2>
-        <p>ابنِ صفحة تبدو شخصية، مصقولة، ولا تُنسى.</p>
-        <div class="hero-actions">
-          <a class="button button-primary magnetic" href="auth.html">اصنع صفحة</a>
-          <a class="button button-secondary" href="#themes">عاين الثيمات</a>
-        </div>
+      <section class="sound-good">
+        <h2>يبدو مناسباً؟</h2>
+        <p>ابدأ من قالب جاهز. لا تحتاج كود ولا إعداد طويل.</p>
+        <a class="button button-primary" href="auth.html">اختر نقطة بداية</a>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <a class="brand" href="#top" aria-label="العودة إلى بداية Luvtale">
-        <span class="brand-mark">L</span>
-        <span>Luvtale</span>
-      </a>
-      <p>صفحات عاطفية صغيرة للأشخاص واللحظات التي تستحق.</p>
+    <footer class="simple-footer">
+      <a href="index.html">الرئيسية</a>
+      <a href="auth.html">الدخول</a>
+      <a href="builder.html">الاستوديو</a>
+      <a href="page.html">مثال صفحة</a>
+      <span>© Luvtale</span>
     </footer>
 
     <script src="script.js"></script>
