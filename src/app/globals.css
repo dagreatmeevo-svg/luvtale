@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f5f2ec;
+  --foreground: #141414;
+  --muted: #6f6a61;
+  --line: rgba(20, 20, 20, 0.12);
+  --panel: rgba(255, 255, 255, 0.74);
+  --ink: #141414;
+  --ivory: #fbf7ef;
+  --rose: #a83f52;
+  --olive: #6a7152;
+  --cobalt: #244f8f;
+  --amber: #bd7a34;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.54), rgba(245, 242, 236, 0)),
+    var(--background);
+}
+
+a {
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+::selection {
+  background: rgba(168, 63, 82, 0.22);
+}
+
+.container-shell {
+  width: min(1180px, calc(100% - 32px));
+  margin: 0 auto;
+}
+
+.glass-panel {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 80px rgba(20, 20, 20, 0.08);
+}
+
+.focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.focus-ring:focus-visible {
+  outline-color: rgba(168, 63, 82, 0.7);
+}
+
+.premium-shadow {
+  box-shadow: 0 28px 80px rgba(20, 20, 20, 0.16);
+}
+
+.mini-preview {
+  --site-bg: #fbf7ef;
+  --site-text: #161616;
+  --site-accent: #a83f52;
+  --site-muted: #6f6a61;
+  background: var(--site-bg);
+  color: var(--site-text);
+}
+
+.mini-preview .accent {
+  color: var(--site-accent);
+}
+
+.mini-preview .accent-bg {
+  background: var(--site-accent);
+  color: #fffaf3;
+}
+
+.mini-preview .muted-copy {
+  color: var(--site-muted);
+}
