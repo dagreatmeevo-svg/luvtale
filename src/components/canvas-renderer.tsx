@@ -12,8 +12,20 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import type { CanvasElement, CanvasPage, CanvasSite, WebsiteContent } from "@/lib/types";
-import { getActiveCanvasPage } from "@/lib/canvas";
+import type {
+  CanvasDevice,
+  CanvasElement,
+  CanvasPage,
+  CanvasShadow,
+  CanvasSite,
+  WebsiteContent,
+} from "@/lib/types";
+import {
+  getActiveCanvasPage,
+  getAspectRatioValue,
+  getCanvasDeviceForWidth,
+  resolveCanvasPage,
+} from "@/lib/canvas";
 
 type InteractionAction = "move" | "resize" | "rotate";
 
@@ -40,6 +52,7 @@ type Props = {
   onNavigatePage?: (pageId: string) => void;
   className?: string;
   showChrome?: boolean;
+  device?: CanvasDevice | "auto";
 };
 
 const keypad = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
@@ -48,17 +61,51 @@ function snap(value: number) {
   return Math.round(value / 5) * 5;
 }
 
-function getYouTubeSrc(src?: string) {
+function shadowStyle(shadow?: CanvasShadow) {
+  switch (shadow) {
+    case "strong":
+      return "0 28px 70px rgba(20, 20, 20, 0.32)";
+    case "lifted":
+      return "0 20px 46px rgba(20, 20, 20, 0.22)";
+    case "soft":
+      return "0 12px 30px rgba(20, 20, 20, 0.14)";
+    case "none":
+    default:
+      return undefined;
+  }
+}
+
+function getYouTubeSrc(element: CanvasElement) {
+  const src = element.src;
+  const params = new URLSearchParams();
+
+  if (element.autoplay) {
+    params.set("autoplay", "1");
+    params.set("playsinline", "1");
+  }
+
+  if (element.muted) {
+    params.set("mute", "1");
+  }
+
+  const suffix = params.toString();
+
   if (!src) {
-    return "https://www.youtube.com/embed/dQw4w9WgXcQ";
+    return `https://www.youtube.com/embed/dQw4w9WgXcQ${suffix ? `?${suffix}` : ""}`;
   }
 
-  if (src.includes("embed/")) {
-    return src;
+  const match = src.match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]+)/);
+  const base = match
+    ? `https://www.youtube.com/embed/${match[1]}`
+    : src.includes("embed/")
+      ? src
+      : src;
+
+  if (!suffix) {
+    return base;
   }
 
-  const match = src.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);
-  return match ? `https://www.youtube.com/embed/${match[1]}` : src;
+  return `${base}${base.includes("?") ? "&" : "?"}${suffix}`;
 }
 
 export function CanvasRenderer({
@@ -72,13 +119,12 @@ export function CanvasRenderer({
   onNavigatePage,
   className = "",
   showChrome = false,
+  device = "auto",
 }: Props) {
   const [runtimePageId, setRuntimePageId] = useState(canvas?.activePageId);
-  const resolvedPage =
-    page ??
-    (canvas
-      ? (canvas.pages.find((pageItem) => pageItem.id === runtimePageId) ?? getActiveCanvasPage(canvas))
-      : null);
+  const [autoDevice, setAutoDevice] = useState<CanvasDevice>(() =>
+    typeof window === "undefined" ? "mobile" : getCanvasDeviceForWidth(window.innerWidth),
+  );
   const [interaction, setInteraction] = useState<Interaction>(null);
   const [unlocked, setUnlocked] = useState(!canvas?.settings.passwordEnabled || editable);
   const [code, setCode] = useState("");
@@ -91,9 +137,37 @@ export function CanvasRenderer({
   const elementCodesRef = useRef<Record<string, string>>({});
 
   useEffect(() => {
+    if (device !== "auto") {
+      return;
+    }
+
+    function syncDevice() {
+      setAutoDevice(getCanvasDeviceForWidth(window.innerWidth));
+    }
+
+    const frame = window.requestAnimationFrame(syncDevice);
+    window.addEventListener("resize", syncDevice);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", syncDevice);
+    };
+  }, [device]);
+
+  useEffect(() => {
     const frame = window.requestAnimationFrame(() => setRuntimePageId(canvas?.activePageId));
     return () => window.cancelAnimationFrame(frame);
   }, [canvas?.activePageId]);
+
+  const basePage =
+    page ??
+    (canvas
+      ? (canvas.pages.find((pageItem) => pageItem.id === runtimePageId) ?? getActiveCanvasPage(canvas))
+      : null);
+  const resolvedDevice = device === "auto" ? autoDevice : device;
+  const resolvedPage = useMemo(
+    () => (basePage ? resolveCanvasPage(basePage, resolvedDevice) : null),
+    [basePage, resolvedDevice],
+  );
 
   const sortedElements = useMemo(
     () => [...(resolvedPage?.elements ?? [])].sort((a, b) => a.z - b.z),
@@ -121,9 +195,15 @@ export function CanvasRenderer({
       }
 
       if (currentInteraction.action === "resize") {
+        const ratio = getAspectRatioValue(currentInteraction.origin.aspectRatio);
+        const nextWidth = snap(Math.max(36, Math.min(currentPage.width, currentInteraction.origin.width + dx)));
+        const nextHeight = ratio
+          ? snap(Math.max(28, Math.min(currentPage.height, nextWidth / ratio)))
+          : snap(Math.max(28, Math.min(currentPage.height, currentInteraction.origin.height + dy)));
+
         changeElement(currentInteraction.id, {
-          width: snap(Math.max(36, Math.min(currentPage.width, currentInteraction.origin.width + dx))),
-          height: snap(Math.max(28, Math.min(currentPage.height, currentInteraction.origin.height + dy))),
+          width: nextWidth,
+          height: nextHeight,
         });
       }
 
@@ -244,6 +324,13 @@ export function CanvasRenderer({
             className="absolute inset-0 h-full w-full object-cover opacity-60"
             src={resolvedPage.backgroundImage}
           />
+        )}
+        {editable && (
+          <>
+            <div className="canvas-grid pointer-events-none absolute inset-0 z-[1]" />
+            <div className="pointer-events-none absolute bottom-0 left-1/2 top-0 z-[2] w-px bg-black/10" />
+            <div className="pointer-events-none absolute left-0 right-0 top-1/2 z-[2] h-px bg-black/10" />
+          </>
         )}
         {sortedElements.map((elementItem) => {
           const selected = selectedId === elementItem.id;
@@ -375,6 +462,7 @@ function ElementView({
     background: element.background,
     borderColor: element.borderColor,
     borderRadius: element.radius,
+    boxShadow: shadowStyle(element.shadow),
   };
 
   if (element.type === "text") {
@@ -455,13 +543,15 @@ function ElementView({
 
   if (element.type === "youtube") {
     return (
-      <iframe
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-        className="h-full w-full rounded-[inherit] border border-black/10 bg-black"
-        src={getYouTubeSrc(element.src)}
-        title={element.text ?? "YouTube video"}
-      />
+      <div className="h-full w-full overflow-hidden border bg-black" style={baseStyle}>
+        <iframe
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          className={`h-full w-full rounded-[inherit] ${editable ? "pointer-events-none" : ""}`}
+          src={getYouTubeSrc(element)}
+          title={element.text ?? "YouTube video"}
+        />
+      </div>
     );
   }
 
@@ -552,7 +642,12 @@ function ElementView({
         type="button"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt="" className="absolute inset-0 h-full w-full object-cover" src={element.src} />
+        <img
+          alt=""
+          className="absolute inset-0 h-full w-full"
+          src={element.src}
+          style={{ objectFit: element.fit ?? "cover" }}
+        />
         <div
           className={`absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,#ded4cf,#f3eee9)] font-serif text-xl italic text-white transition-all duration-500 ${
             revealed ? "translate-x-full opacity-0" : ""

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
@@ -17,6 +19,7 @@ import {
   Layers,
   LetterText,
   LockKeyhole,
+  Monitor,
   MessageCircleHeart,
   MousePointer2,
   Music2,
@@ -27,6 +30,8 @@ import {
   Send,
   Sparkles,
   Square,
+  Smartphone,
+  Tablet,
   Trash2,
   Type,
   Undo2,
@@ -34,14 +39,20 @@ import {
 } from "lucide-react";
 import { CanvasRenderer } from "@/components/canvas-renderer";
 import {
+  ASPECT_RATIO_OPTIONS,
   CANVAS_PRESETS,
+  DEVICE_ORDER,
+  DEVICE_PRESETS,
   FONT_OPTIONS,
   SHAPE_OPTIONS,
   STICKER_OPTIONS,
   createCanvasSite,
   createElement,
+  getAspectRatioValue,
   getActiveCanvasPage,
+  resolveCanvasPage,
   withActiveCanvasPage,
+  withActiveCanvasPageDeviceLayout,
 } from "@/lib/canvas";
 import { createWebsiteFromTemplate, getTemplate } from "@/lib/templates";
 import {
@@ -52,6 +63,7 @@ import {
   uploadImage,
 } from "@/lib/website-store";
 import type {
+  CanvasDevice,
   CanvasElement,
   CanvasElementType,
   CanvasPage,
@@ -82,6 +94,12 @@ const tools: ToolItem[] = [
   { type: "countdown", label: "Date", icon: CalendarDays },
   { type: "reaction", label: "Reaction", icon: Heart },
 ];
+
+const deviceIcons: Record<CanvasDevice, React.ComponentType<{ size?: number }>> = {
+  mobile: Smartphone,
+  tablet: Tablet,
+  desktop: Monitor,
+};
 
 function id(prefix: string) {
   return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
@@ -130,6 +148,16 @@ export function EditorClient() {
   const [future, setFuture] = useState<WebsiteContent[]>([]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [device, setDevice] = useState<CanvasDevice>("mobile");
+  const keyboardStateRef = useRef<{
+    activePage: CanvasPage | null;
+    selectedElement: CanvasElement | null;
+    updateElement: (elementId: string, patch: Partial<CanvasElement>, record?: boolean) => void;
+  }>({
+    activePage: null,
+    selectedElement: null,
+    updateElement: () => undefined,
+  });
 
   useEffect(() => {
     const siteId = params.get("id");
@@ -157,7 +185,11 @@ export function EditorClient() {
   }, [params]);
 
   const canvas = site?.canvas;
-  const activePage = canvas ? getActiveCanvasPage(canvas) : null;
+  const baseActivePage = canvas ? getActiveCanvasPage(canvas) : null;
+  const activePage = useMemo(
+    () => (baseActivePage ? resolveCanvasPage(baseActivePage, device) : null),
+    [baseActivePage, device],
+  );
   const selectedElement = useMemo(() => {
     if (!activePage || !selectedId) {
       return null;
@@ -187,15 +219,35 @@ export function EditorClient() {
   }
 
   function updatePage(patch: Partial<CanvasPage>, record = true) {
-    updateCanvas((currentCanvas) => withActiveCanvasPage(currentCanvas, (page) => ({ ...page, ...patch })), record);
+    updateCanvas((currentCanvas) => {
+      const { name, ...rest } = patch;
+      const layoutPatch: Partial<CanvasPage> = { ...rest };
+      delete layoutPatch.id;
+      delete layoutPatch.deviceLayouts;
+      delete layoutPatch.elements;
+      let nextCanvas = currentCanvas;
+
+      if (name !== undefined) {
+        nextCanvas = withActiveCanvasPage(nextCanvas, (page) => ({ ...page, name }));
+      }
+
+      if (Object.keys(layoutPatch).length) {
+        nextCanvas = withActiveCanvasPageDeviceLayout(nextCanvas, device, (layout) => ({
+          ...layout,
+          ...layoutPatch,
+        }));
+      }
+
+      return nextCanvas;
+    }, record);
   }
 
   function updateElement(elementId: string, patch: Partial<CanvasElement>, record = true) {
     updateCanvas(
       (currentCanvas) =>
-        withActiveCanvasPage(currentCanvas, (page) => ({
-          ...page,
-          elements: page.elements.map((element) =>
+        withActiveCanvasPageDeviceLayout(currentCanvas, device, (layout) => ({
+          ...layout,
+          elements: layout.elements.map((element) =>
             element.id === elementId ? { ...element, ...patch } : element,
           ),
         })),
@@ -203,19 +255,91 @@ export function EditorClient() {
     );
   }
 
+  useEffect(() => {
+    keyboardStateRef.current = { activePage, selectedElement, updateElement };
+  });
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const { activePage: keyboardPage, selectedElement: keyboardElement, updateElement: keyboardUpdateElement } =
+        keyboardStateRef.current;
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT" ||
+        target?.isContentEditable;
+
+      if (isTyping || !keyboardElement || !keyboardPage) {
+        return;
+      }
+
+      const distance = event.shiftKey ? 10 : 1;
+      const movement =
+        event.key === "ArrowLeft"
+          ? { x: -distance, y: 0 }
+          : event.key === "ArrowRight"
+            ? { x: distance, y: 0 }
+            : event.key === "ArrowUp"
+              ? { x: 0, y: -distance }
+              : event.key === "ArrowDown"
+                ? { x: 0, y: distance }
+                : null;
+
+      if (!movement) {
+        return;
+      }
+
+      event.preventDefault();
+      keyboardUpdateElement(
+        keyboardElement.id,
+        {
+          x: Math.max(-80, Math.min(keyboardPage.width - 24, keyboardElement.x + movement.x)),
+          y: Math.max(-80, Math.min(keyboardPage.height - 24, keyboardElement.y + movement.y)),
+        },
+        !event.repeat,
+      );
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   function addElement(type: CanvasElementType) {
     if (!activePage) {
       return;
     }
 
     const maxZ = Math.max(0, ...activePage.elements.map((element) => element.z));
-    const next = createElement(type, maxZ + 1);
-    updateCanvas((currentCanvas) =>
-      withActiveCanvasPage(currentCanvas, (page) => ({
-        ...page,
-        elements: [...page.elements, next],
-      })),
-    );
+    const created = createElement(type, maxZ + 1);
+    const next = {
+      ...created,
+      x: Math.round((activePage.width - created.width) / 2),
+      y: Math.round(Math.min(activePage.height - created.height - 40, Math.max(48, created.y))),
+    };
+    const mobileFallback = {
+      ...next,
+      width: Math.min(next.width, CANVAS_PRESETS.width - 48),
+      height: Math.min(next.height, CANVAS_PRESETS.height - 80),
+      x: Math.round((CANVAS_PRESETS.width - Math.min(next.width, CANVAS_PRESETS.width - 48)) / 2),
+      y: Math.round(Math.min(CANVAS_PRESETS.height - next.height - 40, Math.max(48, next.y))),
+    };
+
+    updateCanvas((currentCanvas) => {
+      let nextCanvas = withActiveCanvasPageDeviceLayout(currentCanvas, device, (layout) => ({
+        ...layout,
+        elements: [...layout.elements, next],
+      }));
+
+      if (device !== "mobile") {
+        nextCanvas = withActiveCanvasPage(nextCanvas, (page) => ({
+          ...page,
+          elements: [...page.elements, mobileFallback],
+        }));
+      }
+
+      return nextCanvas;
+    });
     setSelectedId(next.id);
   }
 
@@ -225,10 +349,24 @@ export function EditorClient() {
     }
 
     updateCanvas((currentCanvas) =>
-      withActiveCanvasPage(currentCanvas, (page) => ({
-        ...page,
-        elements: page.elements.filter((element) => element.id !== selectedId),
-      })),
+      withActiveCanvasPage(currentCanvas, (page) => {
+        const deviceLayouts = DEVICE_ORDER.reduce<NonNullable<CanvasPage["deviceLayouts"]>>((layouts, layoutDevice) => {
+          const layout = page.deviceLayouts?.[layoutDevice];
+          if (layout) {
+            layouts[layoutDevice] = {
+              ...layout,
+              elements: layout.elements.filter((element) => element.id !== selectedId),
+            };
+          }
+          return layouts;
+        }, {});
+
+        return {
+          ...page,
+          elements: page.elements.filter((element) => element.id !== selectedId),
+          deviceLayouts,
+        };
+      }),
     );
     setSelectedId(null);
   }
@@ -246,12 +384,29 @@ export function EditorClient() {
       y: selectedElement.y + 18,
       z: maxZ + 1,
     };
-    updateCanvas((currentCanvas) =>
-      withActiveCanvasPage(currentCanvas, (page) => ({
-        ...page,
-        elements: [...page.elements, copyElement],
-      })),
-    );
+    const mobileFallback = {
+      ...copyElement,
+      width: Math.min(copyElement.width, CANVAS_PRESETS.width - 48),
+      height: Math.min(copyElement.height, CANVAS_PRESETS.height - 80),
+      x: Math.round((CANVAS_PRESETS.width - Math.min(copyElement.width, CANVAS_PRESETS.width - 48)) / 2),
+      y: Math.round(Math.min(CANVAS_PRESETS.height - copyElement.height - 40, Math.max(48, copyElement.y))),
+    };
+
+    updateCanvas((currentCanvas) => {
+      let nextCanvas = withActiveCanvasPageDeviceLayout(currentCanvas, device, (layout) => ({
+        ...layout,
+        elements: [...layout.elements, copyElement],
+      }));
+
+      if (device !== "mobile") {
+        nextCanvas = withActiveCanvasPage(nextCanvas, (page) => ({
+          ...page,
+          elements: [...page.elements, mobileFallback],
+        }));
+      }
+
+      return nextCanvas;
+    });
     setSelectedId(copyElement.id);
   }
 
@@ -528,24 +683,50 @@ export function EditorClient() {
         <section className="min-h-0 overflow-auto bg-[#222]">
           <div className="flex min-h-full flex-col items-center gap-4 p-8">
             {status && (
-              <div className="w-full max-w-[760px] rounded-sm border border-white/10 bg-[#171717] px-3 py-2 text-sm text-white/70">
+              <div className="w-full max-w-[1180px] rounded-sm border border-white/10 bg-[#171717] px-3 py-2 text-sm text-white/70">
                 {status}
               </div>
             )}
-            <div className="flex w-full max-w-[760px] items-center justify-between text-xs text-white/45">
+            <div className="flex w-full max-w-[1180px] items-center justify-between gap-4 text-xs text-white/45">
               <span className="inline-flex items-center gap-2">
                 <Grid3X3 size={14} />
                 Snap grid 5px
               </span>
-              <span>Live result matches publish</span>
+              <div className="inline-flex rounded-sm border border-white/10 bg-[#171717] p-1">
+                {DEVICE_ORDER.map((deviceOption) => {
+                  const Icon = deviceIcons[deviceOption];
+                  return (
+                    <button
+                      className={`inline-flex h-8 items-center gap-2 rounded-sm px-3 text-xs capitalize transition ${
+                        device === deviceOption
+                          ? "bg-[#f5f2ec] text-[#141414]"
+                          : "text-white/62 hover:bg-white/[0.06]"
+                      }`}
+                      key={deviceOption}
+                      onClick={() => {
+                        setDevice(deviceOption);
+                        setSelectedId(null);
+                      }}
+                      type="button"
+                    >
+                      <Icon size={14} />
+                      {DEVICE_PRESETS[deviceOption].label}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="font-mono">
+                {activePage.width} x {activePage.height}
+              </span>
             </div>
             <CanvasRenderer
               canvas={canvas}
+              device={device}
               editable
               onElementChange={(elementId, patch) => updateElement(elementId, patch)}
               onNavigatePage={setActivePage}
               onSelect={setSelectedId}
-              page={activePage}
+              page={baseActivePage ?? activePage}
               selectedId={selectedId}
               showChrome
               site={site}
@@ -680,6 +861,47 @@ function PropertiesPanel({
     );
   }
 
+  const currentRatio = getAspectRatioValue(element.aspectRatio);
+  const updateWidth = (value: number) => {
+    onUpdateElement(element.id, {
+      width: value,
+      height: currentRatio ? Math.round(value / currentRatio) : element.height,
+    });
+  };
+  const updateHeight = (value: number) => {
+    onUpdateElement(element.id, {
+      height: value,
+      width: currentRatio ? Math.round(value * currentRatio) : element.width,
+    });
+  };
+  const nudge = (x: number, y: number) => {
+    onUpdateElement(element.id, {
+      x: Math.max(-80, Math.min(activePage.width - 24, element.x + x)),
+      y: Math.max(-80, Math.min(activePage.height - 24, element.y + y)),
+    });
+  };
+  const center = (axis: "x" | "y") => {
+    onUpdateElement(element.id, {
+      x: axis === "x" ? Math.round((activePage.width - element.width) / 2) : element.x,
+      y: axis === "y" ? Math.round((activePage.height - element.height) / 2) : element.y,
+    });
+  };
+  const applyAspect = (aspectRatio: CanvasElement["aspectRatio"]) => {
+    const ratio = getAspectRatioValue(aspectRatio);
+    onUpdateElement(element.id, {
+      aspectRatio,
+      height: ratio ? Math.round(element.width / ratio) : element.height,
+    });
+  };
+  const fitToWidth = () => {
+    const width = Math.max(120, activePage.width - 48);
+    onUpdateElement(element.id, {
+      x: 24,
+      width,
+      height: currentRatio ? Math.round(width / currentRatio) : element.height,
+    });
+  };
+
   return (
     <div>
       <PanelSection title={`${element.type} properties`}>
@@ -687,10 +909,45 @@ function PropertiesPanel({
           <div className="grid grid-cols-2 gap-2">
             <NumberInput label="X" onChange={(value) => onUpdateElement(element.id, { x: value })} value={element.x} />
             <NumberInput label="Y" onChange={(value) => onUpdateElement(element.id, { y: value })} value={element.y} />
-            <NumberInput label="W" onChange={(value) => onUpdateElement(element.id, { width: value })} value={element.width} />
-            <NumberInput label="H" onChange={(value) => onUpdateElement(element.id, { height: value })} value={element.height} />
+            <NumberInput label="W" onChange={updateWidth} value={element.width} />
+            <NumberInput label="H" onChange={updateHeight} value={element.height} />
           </div>
           <NumberInput label="Rotate" onChange={(value) => onUpdateElement(element.id, { rotate: value })} value={element.rotate} />
+          <div className="grid grid-cols-3 gap-2">
+            <IconButton label="Nudge left" onClick={() => nudge(-5, 0)}>
+              <ArrowDown className="rotate-90" size={15} />
+            </IconButton>
+            <IconButton label="Nudge up" onClick={() => nudge(0, -5)}>
+              <ArrowUp size={15} />
+            </IconButton>
+            <IconButton label="Nudge right" onClick={() => nudge(5, 0)}>
+              <ArrowUp className="rotate-90" size={15} />
+            </IconButton>
+            <IconButton label="Center horizontal" onClick={() => center("x")}>
+              <AlignCenterHorizontal size={15} />
+            </IconButton>
+            <IconButton label="Nudge down" onClick={() => nudge(0, 5)}>
+              <ArrowDown size={15} />
+            </IconButton>
+            <IconButton label="Center vertical" onClick={() => center("y")}>
+              <AlignCenterVertical size={15} />
+            </IconButton>
+          </div>
+          <div className="grid grid-cols-[1fr_auto] gap-2">
+            <SelectInput
+              label="Aspect"
+              onChange={(value) => applyAspect(value as CanvasElement["aspectRatio"])}
+              options={ASPECT_RATIO_OPTIONS}
+              value={element.aspectRatio ?? "free"}
+            />
+            <button
+              className="mt-5 h-9 rounded-sm border border-white/10 bg-white/[0.06] px-3 text-xs text-white/70"
+              onClick={fitToWidth}
+              type="button"
+            >
+              Full width
+            </button>
+          </div>
           <div className="grid grid-cols-4 gap-2">
             <IconButton label="Send back" onClick={() => onLayer("back")}>
               <Download size={15} />
@@ -710,7 +967,7 @@ function PropertiesPanel({
 
       <PanelSection title="Content">
         <div className="grid gap-3">
-          {["text", "button", "password", "prompt", "scratch", "envelope", "countdown", "audio", "reaction"].includes(element.type) && (
+          {["text", "button", "password", "prompt", "scratch", "envelope", "countdown", "audio", "reaction", "youtube"].includes(element.type) && (
             <TextareaInput label="Text" onChange={(value) => onUpdateElement(element.id, { text: value })} value={element.text ?? ""} />
           )}
           {["text", "prompt"].includes(element.type) && (
@@ -724,6 +981,28 @@ function PropertiesPanel({
           )}
           {["image", "scratch", "youtube"].includes(element.type) && (
             <TextInput label="Source URL" onChange={(value) => onUpdateElement(element.id, { src: value })} value={element.src ?? ""} />
+          )}
+          {["image", "scratch"].includes(element.type) && (
+            <SelectInput
+              label="Image fit"
+              onChange={(value) => onUpdateElement(element.id, { fit: value as CanvasElement["fit"] })}
+              options={["cover", "contain"]}
+              value={element.fit ?? "cover"}
+            />
+          )}
+          {element.type === "youtube" && (
+            <>
+              <ToggleInput
+                checked={Boolean(element.autoplay)}
+                label="Autoplay"
+                onChange={(value) => onUpdateElement(element.id, { autoplay: value, muted: value ? true : element.muted })}
+              />
+              <ToggleInput
+                checked={element.muted ?? true}
+                label="Muted"
+                onChange={(value) => onUpdateElement(element.id, { muted: value })}
+              />
+            </>
           )}
           {["image", "scratch", "gallery"].includes(element.type) && <UploadButton label="Upload / add image" onUpload={uploadForSelection} />}
           {element.type === "password" && (
@@ -758,6 +1037,12 @@ function PropertiesPanel({
           <TextInput label="Background" onChange={(value) => onUpdateElement(element.id, { background: value })} value={element.background ?? "transparent"} />
           <ColorInput label="Border" onChange={(value) => onUpdateElement(element.id, { borderColor: value })} value={element.borderColor ?? "#000000"} />
           <NumberInput label="Radius" onChange={(value) => onUpdateElement(element.id, { radius: value })} value={element.radius ?? 0} />
+          <SelectInput
+            label="Shadow"
+            onChange={(value) => onUpdateElement(element.id, { shadow: value as CanvasElement["shadow"] })}
+            options={["none", "soft", "lifted", "strong"]}
+            value={element.shadow ?? "none"}
+          />
           <NumberInput label="Opacity" max={1} min={0.1} onChange={(value) => onUpdateElement(element.id, { opacity: value })} step={0.05} value={element.opacity ?? 1} />
         </div>
       </PanelSection>

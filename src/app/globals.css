@@ -108,6 +108,14 @@ select {
   touch-action: none;
 }
 
+.canvas-grid {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.07) 1px, transparent 1px);
+  background-size: 20px 20px;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
 .canvas-element-selected {
   outline: 1px solid #0f172a;
   outline-offset: 3px;

@@ -55,6 +55,14 @@ export type CanvasElementType =
   | "envelope"
   | "reaction";
 
+export type CanvasDevice = "mobile" | "tablet" | "desktop";
+
+export type CanvasAspectRatio = "free" | "1:1" | "4:5" | "16:9" | "9:16";
+
+export type CanvasShadow = "none" | "soft" | "lifted" | "strong";
+
+export type CanvasTexture = "paper" | "silk" | "grain" | "none";
+
 export type CanvasElement = {
   id: string;
   type: CanvasElementType;
@@ -92,7 +100,19 @@ export type CanvasElement = {
   items?: string[];
   audioUrl?: string;
   autoplay?: boolean;
+  muted?: boolean;
+  shadow?: CanvasShadow;
+  aspectRatio?: CanvasAspectRatio;
   locked?: boolean;
+};
+
+export type CanvasDeviceLayout = {
+  width: number;
+  height: number;
+  background: string;
+  backgroundImage?: string;
+  texture?: CanvasTexture;
+  elements: CanvasElement[];
 };
 
 export type CanvasPage = {
@@ -102,8 +122,9 @@ export type CanvasPage = {
   height: number;
   background: string;
   backgroundImage?: string;
-  texture?: "paper" | "silk" | "grain" | "none";
+  texture?: CanvasTexture;
   elements: CanvasElement[];
+  deviceLayouts?: Partial<Record<CanvasDevice, CanvasDeviceLayout>>;
 };
 
 export type CanvasSite = {

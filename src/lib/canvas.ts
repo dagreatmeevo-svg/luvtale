@@ -1,5 +1,8 @@
 import type {
+  CanvasDevice,
+  CanvasDeviceLayout,
   CanvasElement,
+  CanvasAspectRatio,
   CanvasElementType,
   CanvasPage,
   CanvasSite,
@@ -9,10 +12,26 @@ import type {
 const heroImage = "/images/luvtale-hero.png";
 const collageImage = "/images/luvtale-template-collage.png";
 
-export const CANVAS_PRESETS = {
-  width: 390,
-  height: 760,
+export const DEVICE_PRESETS: Record<
+  CanvasDevice,
+  { label: string; width: number; height: number }
+> = {
+  mobile: { label: "Mobile", width: 390, height: 760 },
+  tablet: { label: "Tablet", width: 768, height: 960 },
+  desktop: { label: "Desktop", width: 1100, height: 760 },
 };
+
+export const DEVICE_ORDER: CanvasDevice[] = ["mobile", "tablet", "desktop"];
+
+export const CANVAS_PRESETS = DEVICE_PRESETS.mobile;
+
+export const ASPECT_RATIO_OPTIONS: CanvasAspectRatio[] = [
+  "free",
+  "16:9",
+  "9:16",
+  "1:1",
+  "4:5",
+];
 
 export const FONT_OPTIONS = [
   "Geist",
@@ -146,6 +165,182 @@ export function withActiveCanvasPage(
   };
 }
 
+function cloneElement(elementItem: CanvasElement): CanvasElement {
+  return {
+    ...elementItem,
+    items: elementItem.items ? [...elementItem.items] : undefined,
+  };
+}
+
+function pageToLayout(pageItem: CanvasPage): CanvasDeviceLayout {
+  return {
+    width: pageItem.width,
+    height: pageItem.height,
+    background: pageItem.background,
+    backgroundImage: pageItem.backgroundImage,
+    texture: pageItem.texture,
+    elements: pageItem.elements.map(cloneElement),
+  };
+}
+
+function clampElement(elementItem: CanvasElement, layout: CanvasDeviceLayout) {
+  const width = Math.max(24, Math.min(layout.width - 24, elementItem.width));
+  const height = Math.max(24, Math.min(layout.height - 24, elementItem.height));
+
+  return {
+    ...elementItem,
+    width,
+    height,
+    x: Math.round(Math.max(-80, Math.min(layout.width - 24, elementItem.x))),
+    y: Math.round(Math.max(-80, Math.min(layout.height - 24, elementItem.y))),
+  };
+}
+
+function scaleElement(
+  elementItem: CanvasElement,
+  scale: number,
+  offsetX: number,
+  offsetY: number,
+  layout: CanvasDeviceLayout,
+) {
+  return clampElement(
+    {
+      ...cloneElement(elementItem),
+      x: Math.round(offsetX + elementItem.x * scale),
+      y: Math.round(offsetY + elementItem.y * scale),
+      width: Math.round(elementItem.width * scale),
+      height: Math.round(elementItem.height * scale),
+      fontSize: elementItem.fontSize
+        ? Math.round(elementItem.fontSize * Math.min(1.24, Math.max(0.82, scale)))
+        : elementItem.fontSize,
+    },
+    layout,
+  );
+}
+
+export function createDeviceLayout(
+  pageItem: CanvasPage,
+  device: CanvasDevice,
+): CanvasDeviceLayout {
+  if (device === "mobile") {
+    return pageToLayout(pageItem);
+  }
+
+  const preset = DEVICE_PRESETS[device];
+  const layout: CanvasDeviceLayout = {
+    width: preset.width,
+    height: preset.height,
+    background: pageItem.background,
+    backgroundImage: pageItem.backgroundImage,
+    texture: pageItem.texture,
+    elements: [],
+  };
+  const scale = Math.min(preset.width / pageItem.width, preset.height / pageItem.height);
+  const fittedScale = device === "desktop" ? Math.min(1.12, scale) : Math.min(1.22, scale);
+  const offsetX = Math.round((preset.width - pageItem.width * fittedScale) / 2);
+  const offsetY = Math.round((preset.height - pageItem.height * fittedScale) / 2);
+
+  layout.elements = pageItem.elements.map((elementItem) =>
+    scaleElement(elementItem, fittedScale, offsetX, offsetY, layout),
+  );
+
+  return layout;
+}
+
+export function resolveCanvasPage(
+  pageItem: CanvasPage,
+  device: CanvasDevice = "mobile",
+): CanvasPage {
+  const layout = pageItem.deviceLayouts?.[device] ?? createDeviceLayout(pageItem, device);
+
+  return {
+    ...pageItem,
+    width: layout.width,
+    height: layout.height,
+    background: layout.background,
+    backgroundImage: layout.backgroundImage,
+    texture: layout.texture,
+    elements: layout.elements,
+  };
+}
+
+function cloneLayout(layout: CanvasDeviceLayout): CanvasDeviceLayout {
+  return {
+    ...layout,
+    elements: layout.elements.map(cloneElement),
+  };
+}
+
+export function withActiveCanvasPageDeviceLayout(
+  canvas: CanvasSite,
+  device: CanvasDevice,
+  updater: (layout: CanvasDeviceLayout, basePage: CanvasPage) => CanvasDeviceLayout,
+) {
+  const activeId = canvas.activePageId;
+
+  return {
+    ...canvas,
+    pages: canvas.pages.map((pageItem) => {
+      if (pageItem.id !== activeId) {
+        return pageItem;
+      }
+
+      const currentLayout = pageItem.deviceLayouts?.[device] ?? createDeviceLayout(pageItem, device);
+      const nextLayout = updater(cloneLayout(currentLayout), pageItem);
+      const deviceLayouts = {
+        ...pageItem.deviceLayouts,
+        [device]: nextLayout,
+      };
+
+      if (device === "mobile") {
+        return {
+          ...pageItem,
+          width: nextLayout.width,
+          height: nextLayout.height,
+          background: nextLayout.background,
+          backgroundImage: nextLayout.backgroundImage,
+          texture: nextLayout.texture,
+          elements: nextLayout.elements,
+          deviceLayouts,
+        };
+      }
+
+      return {
+        ...pageItem,
+        deviceLayouts,
+      };
+    }),
+  };
+}
+
+export function getCanvasDeviceForWidth(width: number): CanvasDevice {
+  if (width >= 960) {
+    return "desktop";
+  }
+
+  if (width >= 640) {
+    return "tablet";
+  }
+
+  return "mobile";
+}
+
+export function getAspectRatioValue(aspectRatio?: CanvasAspectRatio) {
+  switch (aspectRatio) {
+    case "1:1":
+      return 1;
+    case "4:5":
+      return 4 / 5;
+    case "16:9":
+      return 16 / 9;
+    case "9:16":
+      return 9 / 16;
+    case "free":
+    default:
+      return null;
+  }
+}
+
 export function createElement(type: CanvasElementType, z = 1): CanvasElement {
   const base = { x: 92, y: 220, z };
 
@@ -172,6 +367,7 @@ export function createElement(type: CanvasElementType, z = 1): CanvasElement {
         background: "#b94a5b",
         color: "#fff8f1",
         radius: 999,
+        shadow: "soft",
       });
     case "image":
       return element("image", {
@@ -182,6 +378,8 @@ export function createElement(type: CanvasElementType, z = 1): CanvasElement {
         fit: "cover",
         background: "#fff7ef",
         radius: 8,
+        shadow: "lifted",
+        aspectRatio: "4:5",
       });
     case "shape":
       return element("shape", {
@@ -208,6 +406,10 @@ export function createElement(type: CanvasElementType, z = 1): CanvasElement {
         height: 146,
         src: "https://www.youtube.com/embed/dQw4w9WgXcQ",
         radius: 14,
+        autoplay: false,
+        muted: true,
+        shadow: "lifted",
+        aspectRatio: "16:9",
       });
     case "audio":
       return element("audio", {
@@ -245,8 +447,11 @@ export function createElement(type: CanvasElementType, z = 1): CanvasElement {
         text: "Scratch me",
         revealText: "The hidden photo lives here.",
         src: collageImage,
+        fit: "cover",
         background: "#d2c7c3",
         radius: 8,
+        shadow: "lifted",
+        aspectRatio: "4:5",
       });
     case "countdown":
       return element("countdown", {
@@ -265,6 +470,8 @@ export function createElement(type: CanvasElementType, z = 1): CanvasElement {
         items: [heroImage, collageImage, heroImage],
         background: "#fff8ed",
         radius: 18,
+        shadow: "soft",
+        aspectRatio: "16:9",
       });
     case "envelope":
       return element("envelope", {
