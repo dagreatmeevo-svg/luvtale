@@ -45,3 +45,9 @@ The migration creates:
 - $3 plan: all templates, more themes/sections, multiple published sites.
 - Publishing creates shareable routes under `/site/[slug]`.
 - Without Supabase env vars, saving and publishing work in local demo mode for the current browser.
+
+## Creative editor
+
+The editor is locally unlocked for full testing. It supports a mobile canvas with drag, resize, rotate, duplicate, delete, layer ordering, undo/redo, multi-page editing, uploads, background styling, and published pages that use the same renderer.
+
+Canvas blocks include text, buttons, images, shapes, stickers, YouTube embeds, audio/music, password screens, yes/no prompts, scratch reveals, countdowns, galleries, envelopes, and reaction widgets.

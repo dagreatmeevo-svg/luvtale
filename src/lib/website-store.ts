@@ -1,6 +1,6 @@
 "use client";
 
-import { FREE_LIMITS, makeSlug } from "./templates";
+import { makeSlug } from "./templates";
 import type { Plan, WebsiteContent } from "./types";
 import { createClient, isSupabaseConfigured } from "./supabase/client";
 
@@ -123,6 +123,14 @@ export async function saveWebsite(site: WebsiteContent) {
     return nextSite;
   }
 
+  const canvasImageRefs =
+    nextSite.canvas?.pages.flatMap((page) =>
+      page.elements.flatMap((element) => [
+        ...(element.src ? [element.src] : []),
+        ...(element.items ?? []).filter((item) => item.startsWith("/") || item.startsWith("http")),
+      ]),
+    ) ?? [];
+
   const payload = {
     id: nextSite.id,
     user_id: user.id,
@@ -134,6 +142,7 @@ export async function saveWebsite(site: WebsiteContent) {
     image_refs: [
       nextSite.heroImage,
       ...nextSite.sections.flatMap((section) => (section.imageUrl ? [section.imageUrl] : [])),
+      ...canvasImageRefs,
     ],
     is_published: nextSite.isPublished,
     updated_at: now,
@@ -149,19 +158,6 @@ export async function saveWebsite(site: WebsiteContent) {
 }
 
 export async function publishWebsite(site: WebsiteContent) {
-  if (site.plan === "free") {
-    const sites = await listWebsites();
-    const publishedOtherSite = sites.find(
-      (item) => item.isPublished && item.id !== site.id,
-    );
-
-    if (publishedOtherSite) {
-      throw new Error(
-        `Free plan allows ${FREE_LIMITS.maxPublishedSites} published website. Unpublish another site or switch to the $3 plan.`,
-      );
-    }
-  }
-
   return saveWebsite({ ...site, isPublished: true });
 }
 

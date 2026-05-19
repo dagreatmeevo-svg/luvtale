@@ -4,157 +4,319 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  ArrowDown,
+  ArrowUp,
   ArrowUpRight,
+  CalendarDays,
+  Copy,
+  Download,
+  GalleryHorizontal,
+  Grid3X3,
+  Heart,
   Image as ImageIcon,
-  LayoutPanelLeft,
+  Layers,
+  LetterText,
+  LockKeyhole,
+  MessageCircleHeart,
+  MousePointer2,
+  Music2,
+  Paintbrush,
   Plus,
+  Redo2,
   Save,
   Send,
+  Sparkles,
+  Square,
   Trash2,
+  Type,
+  Undo2,
+  Video,
 } from "lucide-react";
-import { Nav } from "@/components/nav";
-import { SitePreview } from "@/components/site-preview";
+import { CanvasRenderer } from "@/components/canvas-renderer";
 import {
-  canUseTemplate,
-  createWebsiteFromTemplate,
-  FREE_LIMITS,
-  getTemplate,
-  THEMES,
-} from "@/lib/templates";
+  CANVAS_PRESETS,
+  FONT_OPTIONS,
+  SHAPE_OPTIONS,
+  STICKER_OPTIONS,
+  createCanvasSite,
+  createElement,
+  getActiveCanvasPage,
+  withActiveCanvasPage,
+} from "@/lib/canvas";
+import { createWebsiteFromTemplate, getTemplate } from "@/lib/templates";
 import {
   findWebsite,
-  getStoredPlan,
   publishWebsite,
   saveWebsite,
   setStoredPlan,
   uploadImage,
 } from "@/lib/website-store";
-import type { Plan, SiteSection, SiteTheme, TemplateId, WebsiteContent } from "@/lib/types";
+import type {
+  CanvasElement,
+  CanvasElementType,
+  CanvasPage,
+  CanvasSite,
+  TemplateId,
+  WebsiteContent,
+} from "@/lib/types";
 
-type ActivePanel = "content" | "design" | "sections" | "publish";
+type ToolItem = {
+  type: CanvasElementType;
+  label: string;
+  icon: React.ComponentType<{ size?: number }>;
+};
 
-const newSection = (): SiteSection => ({
-  id: crypto.randomUUID(),
-  kind: "note",
-  eyebrow: "New section",
-  title: "Section title",
-  body: "Write a focused paragraph for this part of the page.",
-  imageUrl: "/images/luvtale-template-collage.png",
-  items: ["First detail", "Second detail"],
-});
+const tools: ToolItem[] = [
+  { type: "text", label: "Text", icon: Type },
+  { type: "button", label: "Button", icon: MousePointer2 },
+  { type: "image", label: "Image", icon: ImageIcon },
+  { type: "shape", label: "Shape", icon: Square },
+  { type: "sticker", label: "Sticker", icon: Sparkles },
+  { type: "password", label: "Lock", icon: LockKeyhole },
+  { type: "prompt", label: "Yes / No", icon: MessageCircleHeart },
+  { type: "scratch", label: "Scratch", icon: Paintbrush },
+  { type: "envelope", label: "Letter", icon: LetterText },
+  { type: "gallery", label: "Gallery", icon: GalleryHorizontal },
+  { type: "youtube", label: "YouTube", icon: Video },
+  { type: "audio", label: "Audio", icon: Music2 },
+  { type: "countdown", label: "Date", icon: CalendarDays },
+  { type: "reaction", label: "Reaction", icon: Heart },
+];
+
+function id(prefix: string) {
+  return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+function createBlankPage(): CanvasPage {
+  return {
+    id: id("page"),
+    name: "New page",
+    width: CANVAS_PRESETS.width,
+    height: CANVAS_PRESETS.height,
+    background: "linear-gradient(135deg, #fffaf3 0%, #f2dfd7 100%)",
+    texture: "paper",
+    elements: [
+      createElement("text", 1),
+      {
+        ...createElement("sticker", 2),
+        x: 272,
+        y: 72,
+        width: 62,
+        height: 62,
+        sticker: "sparkle",
+        color: "#bd8b45",
+      },
+    ],
+  };
+}
+
+function ensureCanvas(input: WebsiteContent): WebsiteContent {
+  if (input.canvas) {
+    return { ...input, plan: "paid" };
+  }
+
+  return {
+    ...input,
+    plan: "paid",
+    canvas: createCanvasSite(input.templateId, input.title),
+  };
+}
 
 export function EditorClient() {
   const params = useSearchParams();
   const [site, setSite] = useState<WebsiteContent | null>(null);
-  const [plan, setPlan] = useState<Plan>(() => getStoredPlan());
-  const [activePanel, setActivePanel] = useState<ActivePanel>("content");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [past, setPast] = useState<WebsiteContent[]>([]);
+  const [future, setFuture] = useState<WebsiteContent[]>([]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const id = params.get("id");
+    const siteId = params.get("id");
     const templateId = (params.get("template") as TemplateId | null) ?? "blank";
-    const storedPlan = getStoredPlan();
+    setStoredPlan("paid");
 
-    if (id) {
-      findWebsite(id).then((existing) => {
-        if (existing) {
-          setSite(existing);
-          setPlan(existing.plan);
-        } else {
-          setStatus("Site was not found. A new draft was created.");
-          setSite(createWebsiteFromTemplate("blank", storedPlan));
-        }
+    if (siteId) {
+      findWebsite(siteId).then((existing) => {
+        window.requestAnimationFrame(() => {
+          if (existing) {
+            setSite(ensureCanvas(existing));
+          } else {
+            setStatus("Site was not found. A new full-access draft was created.");
+            setSite(createWebsiteFromTemplate("blank", "paid"));
+          }
+        });
       });
       return;
     }
 
-    if (!canUseTemplate(templateId, storedPlan)) {
-      const frame = window.requestAnimationFrame(() => {
-        setStatus("That template is locked on Free. Switch to the $3 plan to continue.");
-        setSite(createWebsiteFromTemplate("blank", storedPlan));
-      });
-      return () => window.cancelAnimationFrame(frame);
-    }
-
     const frame = window.requestAnimationFrame(() => {
-      setSite(createWebsiteFromTemplate(getTemplate(templateId).id, storedPlan));
+      setSite(createWebsiteFromTemplate(getTemplate(templateId).id, "paid"));
     });
     return () => window.cancelAnimationFrame(frame);
   }, [params]);
 
-  const template = useMemo(() => getTemplate(site?.templateId), [site?.templateId]);
+  const canvas = site?.canvas;
+  const activePage = canvas ? getActiveCanvasPage(canvas) : null;
+  const selectedElement = useMemo(() => {
+    if (!activePage || !selectedId) {
+      return null;
+    }
 
-  function updateSite(patch: Partial<WebsiteContent>) {
-    setSite((current) => (current ? { ...current, ...patch } : current));
-  }
+    return activePage.elements.find((element) => element.id === selectedId) ?? null;
+  }, [activePage, selectedId]);
 
-  function updatePlan(nextPlan: Plan) {
-    setPlan(nextPlan);
-    setStoredPlan(nextPlan);
-    updateSite({ plan: nextPlan });
-  }
-
-  function updateTheme(theme: SiteTheme) {
-    updateSite({ theme });
-  }
-
-  function updateSection(sectionId: string, patch: Partial<SiteSection>) {
-    setSite((current) =>
-      current
-        ? {
-            ...current,
-            sections: current.sections.map((section) =>
-              section.id === sectionId ? { ...section, ...patch } : section,
-            ),
-          }
-        : current,
-    );
-  }
-
-  function updateItem(sectionId: string, index: number, value: string) {
-    setSite((current) => {
-      if (!current) {
-        return current;
-      }
-
-      return {
-        ...current,
-        sections: current.sections.map((section) => {
-          if (section.id !== sectionId) {
-            return section;
-          }
-
-          const items = [...(section.items ?? [])];
-          items[index] = value;
-          return { ...section, items };
-        }),
-      };
-    });
-  }
-
-  function addSection() {
+  function commit(updater: (current: WebsiteContent) => WebsiteContent, record = true) {
     if (!site) {
       return;
     }
 
-    if (site.plan === "free" && site.sections.length >= FREE_LIMITS.maxSections) {
-      setStatus(`Free sites can use up to ${FREE_LIMITS.maxSections} sections.`);
+    if (record) {
+      setPast((items) => [site, ...items].slice(0, 80));
+      setFuture([]);
+    }
+
+    setSite(updater(site));
+  }
+
+  function updateCanvas(updater: (canvas: CanvasSite) => CanvasSite, record = true) {
+    commit((current) => {
+      const currentCanvas = current.canvas ?? createCanvasSite(current.templateId, current.title);
+      return { ...current, canvas: updater(currentCanvas) };
+    }, record);
+  }
+
+  function updatePage(patch: Partial<CanvasPage>, record = true) {
+    updateCanvas((currentCanvas) => withActiveCanvasPage(currentCanvas, (page) => ({ ...page, ...patch })), record);
+  }
+
+  function updateElement(elementId: string, patch: Partial<CanvasElement>, record = true) {
+    updateCanvas(
+      (currentCanvas) =>
+        withActiveCanvasPage(currentCanvas, (page) => ({
+          ...page,
+          elements: page.elements.map((element) =>
+            element.id === elementId ? { ...element, ...patch } : element,
+          ),
+        })),
+      record,
+    );
+  }
+
+  function addElement(type: CanvasElementType) {
+    if (!activePage) {
       return;
     }
 
-    updateSite({ sections: [...site.sections, newSection()] });
+    const maxZ = Math.max(0, ...activePage.elements.map((element) => element.z));
+    const next = createElement(type, maxZ + 1);
+    updateCanvas((currentCanvas) =>
+      withActiveCanvasPage(currentCanvas, (page) => ({
+        ...page,
+        elements: [...page.elements, next],
+      })),
+    );
+    setSelectedId(next.id);
   }
 
-  function removeSection(sectionId: string) {
-    if (!site || site.sections.length <= 1) {
+  function deleteSelected() {
+    if (!selectedId) {
       return;
     }
 
-    updateSite({ sections: site.sections.filter((section) => section.id !== sectionId) });
+    updateCanvas((currentCanvas) =>
+      withActiveCanvasPage(currentCanvas, (page) => ({
+        ...page,
+        elements: page.elements.filter((element) => element.id !== selectedId),
+      })),
+    );
+    setSelectedId(null);
   }
 
-  async function onUploadHero(file: File | null) {
+  function duplicateSelected() {
+    if (!selectedElement || !activePage) {
+      return;
+    }
+
+    const maxZ = Math.max(0, ...activePage.elements.map((element) => element.z));
+    const copyElement = {
+      ...selectedElement,
+      id: id(selectedElement.type),
+      x: selectedElement.x + 18,
+      y: selectedElement.y + 18,
+      z: maxZ + 1,
+    };
+    updateCanvas((currentCanvas) =>
+      withActiveCanvasPage(currentCanvas, (page) => ({
+        ...page,
+        elements: [...page.elements, copyElement],
+      })),
+    );
+    setSelectedId(copyElement.id);
+  }
+
+  function changeLayer(direction: "up" | "down" | "front" | "back") {
+    if (!selectedElement || !activePage) {
+      return;
+    }
+
+    const zValues = activePage.elements.map((element) => element.z);
+    const nextZ =
+      direction === "front"
+        ? Math.max(...zValues) + 1
+        : direction === "back"
+          ? Math.min(...zValues) - 1
+          : selectedElement.z + (direction === "up" ? 1 : -1);
+    updateElement(selectedElement.id, { z: nextZ });
+  }
+
+  function addPage() {
+    const nextPage = createBlankPage();
+    updateCanvas((currentCanvas) => ({
+      ...currentCanvas,
+      activePageId: nextPage.id,
+      pages: [...currentCanvas.pages, nextPage],
+    }));
+    setSelectedId(null);
+  }
+
+  function setActivePage(pageId: string) {
+    updateCanvas((currentCanvas) => ({ ...currentCanvas, activePageId: pageId }), false);
+    setSelectedId(null);
+  }
+
+  function updateCanvasSettings(patch: Partial<CanvasSite["settings"]>) {
+    updateCanvas((currentCanvas) => ({
+      ...currentCanvas,
+      settings: { ...currentCanvas.settings, ...patch },
+    }));
+  }
+
+  function undo() {
+    const [previous, ...rest] = past;
+    if (!previous || !site) {
+      return;
+    }
+
+    setFuture((items) => [site, ...items]);
+    setPast(rest);
+    setSite(previous);
+    setSelectedId(null);
+  }
+
+  function redo() {
+    const [next, ...rest] = future;
+    if (!next || !site) {
+      return;
+    }
+
+    setPast((items) => [site, ...items]);
+    setFuture(rest);
+    setSite(next);
+    setSelectedId(null);
+  }
+
+  async function uploadForSelection(file: File | null) {
     if (!file || !site) {
       return;
     }
@@ -162,8 +324,16 @@ export function EditorClient() {
     setBusy(true);
     try {
       const imageUrl = await uploadImage(file, site.id);
-      updateSite({ heroImage: imageUrl });
-      setStatus("Image updated.");
+      if (selectedElement?.type === "image" || selectedElement?.type === "scratch") {
+        updateElement(selectedElement.id, { src: imageUrl });
+      } else if (selectedElement?.type === "gallery") {
+        updateElement(selectedElement.id, {
+          items: [...(selectedElement.items ?? []), imageUrl],
+        });
+      } else {
+        updatePage({ backgroundImage: imageUrl });
+      }
+      setStatus("Image added.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Could not upload image.");
     } finally {
@@ -181,7 +351,9 @@ export function EditorClient() {
     try {
       const saved = await saveWebsite(site);
       setSite(saved);
-      setStatus("Saved.");
+      setPast([]);
+      setFuture([]);
+      setStatus("Saved locally and to Supabase when configured.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Save failed.");
     } finally {
@@ -207,285 +379,485 @@ export function EditorClient() {
     }
   }
 
-  if (!site) {
+  if (!site || !canvas || !activePage) {
     return (
-      <>
-        <Nav />
-        <main className="grid min-h-[calc(100vh-64px)] place-items-center text-muted">
-          Loading editor...
-        </main>
-      </>
+      <main className="grid min-h-screen place-items-center bg-[#111] text-[#f5f2ec]">
+        Loading creative editor...
+      </main>
     );
   }
 
-  const availableThemes = site.plan === "free" ? THEMES.slice(0, FREE_LIMITS.colorThemes) : THEMES;
-
   return (
-    <>
-      <Nav />
-      <main className="flex min-h-[calc(100vh-64px)] flex-col bg-[#ebe7dd]">
-        <div className="border-b border-line bg-background/85 px-4 py-3 backdrop-blur-xl">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <LayoutPanelLeft size={18} />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{site.title}</p>
-                <p className="font-mono text-xs text-muted">
-                  {template.name} template / {site.plan} plan
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-grid grid-cols-2 rounded-sm border border-line bg-white p-1 text-xs">
-                {(["free", "paid"] as Plan[]).map((item) => (
-                  <button
-                    className={`h-8 rounded-sm px-3 ${plan === item ? "bg-[#141414] text-[#f5f2ec]" : "text-muted"}`}
-                    key={item}
-                    onClick={() => updatePlan(item)}
-                    type="button"
-                  >
-                    {item === "free" ? "Free" : "$3"}
-                  </button>
-                ))}
-              </div>
-              <button
-                className="inline-flex h-9 items-center gap-2 rounded-sm border border-line bg-white px-3 text-sm"
-                disabled={busy}
-                onClick={handleSave}
-                type="button"
-              >
-                <Save size={15} />
-                Save
-              </button>
-              <button
-                className="inline-flex h-9 items-center gap-2 rounded-sm bg-[#141414] px-3 text-sm text-[#f5f2ec] disabled:opacity-50"
-                disabled={busy}
-                onClick={handlePublish}
-                type="button"
-              >
-                <Send size={15} />
-                Publish site
-              </button>
-              {site.isPublished && (
-                <Link
-                  className="inline-flex h-9 items-center gap-2 rounded-sm border border-line bg-white px-3 text-sm"
-                  href={`/site/${site.slug}`}
-                >
-                  View
-                  <ArrowUpRight size={15} />
-                </Link>
-              )}
+    <main className="grid h-screen grid-rows-[56px_1fr] overflow-hidden bg-[#111111] text-[#f5f2ec]">
+      <header className="flex items-center justify-between border-b border-white/10 bg-[#171717] px-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link className="grid size-9 place-items-center rounded-sm bg-[#f5f2ec] text-[#141414]" href="/">
+            <Sparkles size={16} />
+          </Link>
+          <div className="min-w-0">
+            <input
+              className="w-[220px] bg-transparent text-sm font-semibold outline-none"
+              onChange={(event) => commit((current) => ({ ...current, title: event.target.value }))}
+              value={site.title}
+            />
+            <div className="flex items-center gap-2 font-mono text-[11px] text-white/45">
+              <span>/site/</span>
+              <input
+                className="w-[170px] bg-transparent outline-none"
+                onChange={(event) => commit((current) => ({ ...current, slug: event.target.value }))}
+                value={site.slug}
+              />
             </div>
           </div>
-          {status && <p className="mt-3 rounded-sm bg-white px-3 py-2 text-sm text-muted">{status}</p>}
         </div>
 
-        <div className="grid flex-1 lg:grid-cols-[360px_1fr]">
-          <aside className="border-r border-line bg-background/90">
-            <div className="grid grid-cols-4 border-b border-line text-xs">
-              {(["content", "design", "sections", "publish"] as ActivePanel[]).map((panel) => (
+        <div className="flex items-center gap-2">
+          <IconButton disabled={!past.length} label="Undo" onClick={undo}>
+            <Undo2 size={16} />
+          </IconButton>
+          <IconButton disabled={!future.length} label="Redo" onClick={redo}>
+            <Redo2 size={16} />
+          </IconButton>
+          <span className="mx-1 h-6 w-px bg-white/10" />
+          <IconButton disabled={!selectedElement} label="Duplicate" onClick={duplicateSelected}>
+            <Copy size={16} />
+          </IconButton>
+          <IconButton disabled={!selectedElement} label="Delete" onClick={deleteSelected}>
+            <Trash2 size={16} />
+          </IconButton>
+          <button
+            className="inline-flex h-9 items-center gap-2 rounded-sm border border-white/12 px-3 text-sm text-white/80"
+            disabled={busy}
+            onClick={handleSave}
+            type="button"
+          >
+            <Save size={15} />
+            Save
+          </button>
+          <button
+            className="inline-flex h-9 items-center gap-2 rounded-sm bg-[#f5f2ec] px-3 text-sm font-medium text-[#141414] disabled:opacity-50"
+            disabled={busy}
+            onClick={handlePublish}
+            type="button"
+          >
+            <Send size={15} />
+            Publish
+          </button>
+          {site.isPublished && (
+            <Link
+              className="grid size-9 place-items-center rounded-sm border border-white/12 text-white/80"
+              href={`/site/${site.slug}`}
+            >
+              <ArrowUpRight size={16} />
+            </Link>
+          )}
+        </div>
+      </header>
+
+      <div className="grid min-h-0 grid-cols-[280px_1fr_340px]">
+        <aside className="min-h-0 overflow-y-auto border-r border-white/10 bg-[#171717]">
+          <PanelSection title="Add blocks">
+            <div className="grid grid-cols-2 gap-2">
+              {tools.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button
+                    className="flex h-20 flex-col items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/[0.04] text-xs text-white/80 hover:bg-white/[0.08]"
+                    key={tool.type}
+                    onClick={() => addElement(tool.type)}
+                    type="button"
+                  >
+                    <Icon size={18} />
+                    {tool.label}
+                  </button>
+                );
+              })}
+            </div>
+          </PanelSection>
+
+          <PanelSection
+            action={
+              <button className="grid size-7 place-items-center rounded-sm bg-white/8" onClick={addPage} type="button">
+                <Plus size={14} />
+              </button>
+            }
+            title="Pages"
+          >
+            <div className="grid gap-2">
+              {canvas.pages.map((page, index) => (
                 <button
-                  className={`h-11 capitalize ${activePanel === panel ? "bg-[#141414] text-[#f5f2ec]" : "text-muted"}`}
-                  key={panel}
-                  onClick={() => setActivePanel(panel)}
+                  className={`flex items-center justify-between rounded-sm border px-3 py-2 text-left text-sm ${
+                    page.id === activePage.id
+                      ? "border-[#f5f2ec]/40 bg-[#f5f2ec] text-[#141414]"
+                      : "border-white/10 bg-white/[0.04] text-white/75"
+                  }`}
+                  key={page.id}
+                  onClick={() => setActivePage(page.id)}
                   type="button"
                 >
-                  {panel}
+                  <span>{page.name}</span>
+                  <span className="font-mono text-xs opacity-60">{index + 1}</span>
                 </button>
               ))}
             </div>
+          </PanelSection>
 
-            <div className="max-h-[calc(100vh-170px)] overflow-y-auto p-4">
-              {activePanel === "content" && (
-                <div className="grid gap-4">
-                  <Field label="Title">
-                    <input
-                      className="h-11 w-full rounded-sm border border-line bg-white px-3"
-                      onChange={(event) => updateSite({ title: event.target.value })}
-                      value={site.title}
-                    />
-                  </Field>
-                  <Field label="Slug">
-                    <input
-                      className="h-11 w-full rounded-sm border border-line bg-white px-3 font-mono text-sm"
-                      onChange={(event) => updateSite({ slug: event.target.value })}
-                      value={site.slug}
-                    />
-                  </Field>
-                  <Field label="Hero image">
-                    <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-line bg-white text-sm">
-                      <ImageIcon size={15} />
-                      Upload image
-                      <input
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(event) => void onUploadHero(event.target.files?.[0] ?? null)}
-                        type="file"
-                      />
-                    </label>
-                  </Field>
-                  {site.sections.map((section) => (
-                    <div className="rounded-md border border-line bg-white/70 p-3" key={section.id}>
-                      <div className="mb-3 flex items-center justify-between">
-                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-                          {section.kind}
-                        </p>
-                        <button
-                          aria-label="Remove section"
-                          className="grid size-8 place-items-center rounded-sm hover:bg-black/5"
-                          onClick={() => removeSection(section.id)}
-                          type="button"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                      <Field label="Eyebrow">
-                        <input
-                          className="h-10 w-full rounded-sm border border-line bg-white px-3 text-sm"
-                          onChange={(event) =>
-                            updateSection(section.id, { eyebrow: event.target.value })
-                          }
-                          value={section.eyebrow}
-                        />
-                      </Field>
-                      <Field label="Heading">
-                        <input
-                          className="h-10 w-full rounded-sm border border-line bg-white px-3 text-sm"
-                          onChange={(event) =>
-                            updateSection(section.id, { title: event.target.value })
-                          }
-                          value={section.title}
-                        />
-                      </Field>
-                      <Field label="Body">
-                        <textarea
-                          className="min-h-24 w-full resize-y rounded-sm border border-line bg-white p-3 text-sm leading-6"
-                          onChange={(event) =>
-                            updateSection(section.id, { body: event.target.value })
-                          }
-                          value={section.body}
-                        />
-                      </Field>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {activePanel === "design" && (
-                <div className="grid gap-4">
-                  <div>
-                    <p className="text-sm font-semibold">Color themes</p>
-                    <p className="mt-1 text-sm text-muted">
-                      Free includes {FREE_LIMITS.colorThemes} themes. Paid unlocks all styles.
-                    </p>
-                  </div>
-                  {availableThemes.map((theme) => (
-                    <button
-                      className={`rounded-md border p-3 text-left ${theme.name === site.theme.name ? "border-foreground" : "border-line"} bg-white`}
-                      key={theme.name}
-                      onClick={() => updateTheme(theme)}
-                      type="button"
-                    >
-                      <div className="mb-3 flex gap-2">
-                        {[theme.background, theme.text, theme.accent, theme.muted].map((color) => (
-                          <span
-                            className="size-7 rounded-sm border border-black/10"
-                            key={color}
-                            style={{ background: color }}
-                          />
-                        ))}
-                      </div>
-                      <p className="font-medium">{theme.name}</p>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {activePanel === "sections" && (
-                <div className="grid gap-4">
+          <PanelSection title="Layers">
+            <div className="grid gap-2">
+              {[...activePage.elements]
+                .sort((a, b) => b.z - a.z)
+                .map((element) => (
                   <button
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-[#141414] px-4 text-sm font-medium text-[#f5f2ec]"
-                    onClick={addSection}
+                    className={`flex items-center justify-between rounded-sm border px-3 py-2 text-left text-xs ${
+                      selectedId === element.id
+                        ? "border-[#f5f2ec]/40 bg-[#f5f2ec] text-[#141414]"
+                        : "border-white/10 bg-white/[0.04] text-white/75"
+                    }`}
+                    key={element.id}
+                    onClick={() => setSelectedId(element.id)}
                     type="button"
                   >
-                    <Plus size={16} />
-                    Add section
+                    <span className="capitalize">{element.type}</span>
+                    <span className="font-mono opacity-60">z{element.z}</span>
                   </button>
-                  {site.plan === "free" && (
-                    <p className="rounded-sm border border-line bg-white/70 p-3 text-sm text-muted">
-                      Free sites can use {FREE_LIMITS.maxSections} sections. Switch to $3 for
-                      more.
-                    </p>
-                  )}
-                  {site.sections.map((section, sectionIndex) => (
-                    <div className="rounded-md border border-line bg-white/70 p-3" key={section.id}>
-                      <p className="font-medium">
-                        {sectionIndex + 1}. {section.title}
-                      </p>
-                      <div className="mt-3 grid gap-2">
-                        {(section.items ?? []).map((item, itemIndex) => (
-                          <input
-                            className="h-9 rounded-sm border border-line bg-white px-3 text-sm"
-                            key={`${section.id}-${itemIndex}`}
-                            onChange={(event) =>
-                              updateItem(section.id, itemIndex, event.target.value)
-                            }
-                            value={item}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {activePanel === "publish" && (
-                <div className="grid gap-4">
-                  <div className="rounded-md border border-line bg-white/70 p-4">
-                    <p className="text-sm font-semibold">Publish route</p>
-                    <p className="mt-2 font-mono text-sm text-muted">/site/{site.slug}</p>
-                  </div>
-                  <button
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-[#141414] px-4 text-sm font-medium text-[#f5f2ec]"
-                    disabled={busy}
-                    onClick={handlePublish}
-                    type="button"
-                  >
-                    <Send size={16} />
-                    Publish changes
-                  </button>
-                  <p className="text-sm leading-6 text-muted">
-                    Free users can publish one site. Saved draft and published
-                    page data go to Supabase when configured, with local demo
-                    storage as the fallback.
-                  </p>
-                </div>
-              )}
+                ))}
             </div>
-          </aside>
+          </PanelSection>
+        </aside>
 
-          <section className="overflow-auto p-4 sm:p-8">
-            <div className="mx-auto max-w-5xl">
-              <div className="mb-3 flex items-center justify-between text-xs text-muted">
-                <span>Live preview</span>
-                <span>Desktop canvas</span>
+        <section className="min-h-0 overflow-auto bg-[#222]">
+          <div className="flex min-h-full flex-col items-center gap-4 p-8">
+            {status && (
+              <div className="w-full max-w-[760px] rounded-sm border border-white/10 bg-[#171717] px-3 py-2 text-sm text-white/70">
+                {status}
               </div>
-              <div className="premium-shadow rounded-md bg-white p-2">
-                <SitePreview site={site} />
-              </div>
+            )}
+            <div className="flex w-full max-w-[760px] items-center justify-between text-xs text-white/45">
+              <span className="inline-flex items-center gap-2">
+                <Grid3X3 size={14} />
+                Snap grid 5px
+              </span>
+              <span>Live result matches publish</span>
             </div>
-          </section>
-        </div>
-      </main>
-    </>
+            <CanvasRenderer
+              canvas={canvas}
+              editable
+              onElementChange={(elementId, patch) => updateElement(elementId, patch)}
+              onNavigatePage={setActivePage}
+              onSelect={setSelectedId}
+              page={activePage}
+              selectedId={selectedId}
+              showChrome
+              site={site}
+            />
+          </div>
+        </section>
+
+        <aside className="min-h-0 overflow-y-auto border-l border-white/10 bg-[#171717]">
+          <PropertiesPanel
+            activePage={activePage}
+            canvas={canvas}
+            element={selectedElement}
+            onLayer={changeLayer}
+            onSettings={updateCanvasSettings}
+            onUpdateElement={updateElement}
+            onUpdatePage={updatePage}
+            uploadForSelection={uploadForSelection}
+          />
+        </aside>
+      </div>
+    </main>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function PanelSection({
+  action,
+  children,
+  title,
+}: {
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  title: string;
+}) {
   return (
-    <label className="grid gap-1 text-sm">
-      <span className="font-medium">{label}</span>
+    <section className="border-b border-white/10 p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/45">{title}</h2>
+        {action}
+      </div>
       {children}
+    </section>
+  );
+}
+
+function IconButton({
+  children,
+  disabled,
+  label,
+  onClick,
+}: {
+  children: React.ReactNode;
+  disabled?: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      aria-label={label}
+      className="grid size-9 place-items-center rounded-sm border border-white/12 text-white/75 disabled:cursor-not-allowed disabled:opacity-35"
+      disabled={disabled}
+      onClick={onClick}
+      title={label}
+      type="button"
+    >
+      {children}
+    </button>
+  );
+}
+
+function PropertiesPanel({
+  activePage,
+  canvas,
+  element,
+  onLayer,
+  onSettings,
+  onUpdateElement,
+  onUpdatePage,
+  uploadForSelection,
+}: {
+  activePage: CanvasPage;
+  canvas: CanvasSite;
+  element: CanvasElement | null;
+  onLayer: (direction: "up" | "down" | "front" | "back") => void;
+  onSettings: (patch: Partial<CanvasSite["settings"]>) => void;
+  onUpdateElement: (elementId: string, patch: Partial<CanvasElement>) => void;
+  onUpdatePage: (patch: Partial<CanvasPage>) => void;
+  uploadForSelection: (file: File | null) => void;
+}) {
+  if (!element) {
+    return (
+      <div>
+        <PanelSection title="Page">
+          <div className="grid gap-3">
+            <TextInput label="Page name" onChange={(value) => onUpdatePage({ name: value })} value={activePage.name} />
+            <TextInput label="Background" onChange={(value) => onUpdatePage({ background: value })} value={activePage.background} />
+            <SelectInput
+              label="Texture"
+              onChange={(value) => onUpdatePage({ texture: value as CanvasPage["texture"] })}
+              options={["paper", "silk", "grain", "none"]}
+              value={activePage.texture ?? "paper"}
+            />
+            <UploadButton label="Set background image" onUpload={uploadForSelection} />
+          </div>
+        </PanelSection>
+        <PanelSection title="Gift settings">
+          <div className="grid gap-3">
+            <ToggleInput
+              checked={canvas.settings.passwordEnabled}
+              label="Password gate"
+              onChange={(value) => onSettings({ passwordEnabled: value })}
+            />
+            <TextInput label="Code" onChange={(value) => onSettings({ password: value })} value={canvas.settings.password} />
+            <TextInput label="Lock title" onChange={(value) => onSettings({ lockTitle: value })} value={canvas.settings.lockTitle} />
+            <ToggleInput
+              checked={canvas.settings.musicEnabled}
+              label="Music toggle"
+              onChange={(value) => onSettings({ musicEnabled: value })}
+            />
+            <TextInput
+              label="Music URL"
+              onChange={(value) => onSettings({ musicUrl: value })}
+              value={canvas.settings.musicUrl ?? ""}
+            />
+            <ToggleInput
+              checked={canvas.settings.confettiOnUnlock}
+              label="Confetti on unlock"
+              onChange={(value) => onSettings({ confettiOnUnlock: value })}
+            />
+          </div>
+        </PanelSection>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <PanelSection title={`${element.type} properties`}>
+        <div className="grid gap-3">
+          <div className="grid grid-cols-2 gap-2">
+            <NumberInput label="X" onChange={(value) => onUpdateElement(element.id, { x: value })} value={element.x} />
+            <NumberInput label="Y" onChange={(value) => onUpdateElement(element.id, { y: value })} value={element.y} />
+            <NumberInput label="W" onChange={(value) => onUpdateElement(element.id, { width: value })} value={element.width} />
+            <NumberInput label="H" onChange={(value) => onUpdateElement(element.id, { height: value })} value={element.height} />
+          </div>
+          <NumberInput label="Rotate" onChange={(value) => onUpdateElement(element.id, { rotate: value })} value={element.rotate} />
+          <div className="grid grid-cols-4 gap-2">
+            <IconButton label="Send back" onClick={() => onLayer("back")}>
+              <Download size={15} />
+            </IconButton>
+            <IconButton label="Backward" onClick={() => onLayer("down")}>
+              <ArrowDown size={15} />
+            </IconButton>
+            <IconButton label="Forward" onClick={() => onLayer("up")}>
+              <ArrowUp size={15} />
+            </IconButton>
+            <IconButton label="Bring front" onClick={() => onLayer("front")}>
+              <Layers size={15} />
+            </IconButton>
+          </div>
+        </div>
+      </PanelSection>
+
+      <PanelSection title="Content">
+        <div className="grid gap-3">
+          {["text", "button", "password", "prompt", "scratch", "envelope", "countdown", "audio", "reaction"].includes(element.type) && (
+            <TextareaInput label="Text" onChange={(value) => onUpdateElement(element.id, { text: value })} value={element.text ?? ""} />
+          )}
+          {["text", "prompt"].includes(element.type) && (
+            <TextareaInput label="Subtext" onChange={(value) => onUpdateElement(element.id, { subtext: value })} value={element.subtext ?? ""} />
+          )}
+          {["scratch", "envelope"].includes(element.type) && (
+            <TextareaInput label="Reveal text" onChange={(value) => onUpdateElement(element.id, { revealText: value })} value={element.revealText ?? ""} />
+          )}
+          {["button"].includes(element.type) && (
+            <TextInput label="Link" onChange={(value) => onUpdateElement(element.id, { href: value })} value={element.href ?? ""} />
+          )}
+          {["image", "scratch", "youtube"].includes(element.type) && (
+            <TextInput label="Source URL" onChange={(value) => onUpdateElement(element.id, { src: value })} value={element.src ?? ""} />
+          )}
+          {["image", "scratch", "gallery"].includes(element.type) && <UploadButton label="Upload / add image" onUpload={uploadForSelection} />}
+          {element.type === "password" && (
+            <TextInput label="Password" onChange={(value) => onUpdateElement(element.id, { password: value })} value={element.password ?? "143"} />
+          )}
+          {element.type === "countdown" && (
+            <TextInput label="Date ISO" onChange={(value) => onUpdateElement(element.id, { date: value })} value={element.date ?? ""} />
+          )}
+          {element.type === "audio" && (
+            <TextInput label="Audio URL" onChange={(value) => onUpdateElement(element.id, { audioUrl: value })} value={element.audioUrl ?? ""} />
+          )}
+          {element.type === "shape" && (
+            <SelectInput label="Shape" onChange={(value) => onUpdateElement(element.id, { shape: value as CanvasElement["shape"] })} options={SHAPE_OPTIONS} value={element.shape ?? "rect"} />
+          )}
+          {element.type === "sticker" && (
+            <SelectInput label="Sticker" onChange={(value) => onUpdateElement(element.id, { sticker: value as CanvasElement["sticker"] })} options={STICKER_OPTIONS} value={element.sticker ?? "flower"} />
+          )}
+        </div>
+      </PanelSection>
+
+      <PanelSection title="Style">
+        <div className="grid gap-3">
+          {["text", "button", "password", "prompt", "scratch", "envelope", "countdown", "audio", "reaction"].includes(element.type) && (
+            <>
+              <SelectInput label="Font" onChange={(value) => onUpdateElement(element.id, { fontFamily: value })} options={FONT_OPTIONS} value={element.fontFamily ?? "Geist"} />
+              <NumberInput label="Font size" onChange={(value) => onUpdateElement(element.id, { fontSize: value })} value={element.fontSize ?? 16} />
+              <NumberInput label="Line height" onChange={(value) => onUpdateElement(element.id, { lineHeight: value })} step={0.05} value={element.lineHeight ?? 1.1} />
+              <SelectInput label="Align" onChange={(value) => onUpdateElement(element.id, { align: value as CanvasElement["align"] })} options={["left", "center", "right"]} value={element.align ?? "center"} />
+            </>
+          )}
+          <ColorInput label="Text / sticker" onChange={(value) => onUpdateElement(element.id, { color: value })} value={element.color ?? "#201414"} />
+          <TextInput label="Background" onChange={(value) => onUpdateElement(element.id, { background: value })} value={element.background ?? "transparent"} />
+          <ColorInput label="Border" onChange={(value) => onUpdateElement(element.id, { borderColor: value })} value={element.borderColor ?? "#000000"} />
+          <NumberInput label="Radius" onChange={(value) => onUpdateElement(element.id, { radius: value })} value={element.radius ?? 0} />
+          <NumberInput label="Opacity" max={1} min={0.1} onChange={(value) => onUpdateElement(element.id, { opacity: value })} step={0.05} value={element.opacity ?? 1} />
+        </div>
+      </PanelSection>
+    </div>
+  );
+}
+
+function TextInput({ label, onChange, value }: { label: string; onChange: (value: string) => void; value: string }) {
+  return (
+    <label className="grid gap-1 text-xs text-white/55">
+      {label}
+      <input className="h-9 rounded-sm border border-white/10 bg-white/[0.06] px-2 text-sm text-white outline-none" onChange={(event) => onChange(event.target.value)} value={value} />
+    </label>
+  );
+}
+
+function TextareaInput({ label, onChange, value }: { label: string; onChange: (value: string) => void; value: string }) {
+  return (
+    <label className="grid gap-1 text-xs text-white/55">
+      {label}
+      <textarea className="min-h-20 resize-y rounded-sm border border-white/10 bg-white/[0.06] p-2 text-sm leading-5 text-white outline-none" onChange={(event) => onChange(event.target.value)} value={value} />
+    </label>
+  );
+}
+
+function NumberInput({
+  label,
+  max,
+  min,
+  onChange,
+  step = 1,
+  value,
+}: {
+  label: string;
+  max?: number;
+  min?: number;
+  onChange: (value: number) => void;
+  step?: number;
+  value: number;
+}) {
+  return (
+    <label className="grid gap-1 text-xs text-white/55">
+      {label}
+      <input className="h-9 rounded-sm border border-white/10 bg-white/[0.06] px-2 text-sm text-white outline-none" max={max} min={min} onChange={(event) => onChange(Number(event.target.value))} step={step} type="number" value={value} />
+    </label>
+  );
+}
+
+function SelectInput({
+  label,
+  onChange,
+  options,
+  value,
+}: {
+  label: string;
+  onChange: (value: string) => void;
+  options: readonly string[];
+  value: string;
+}) {
+  return (
+    <label className="grid gap-1 text-xs text-white/55">
+      {label}
+      <select className="h-9 rounded-sm border border-white/10 bg-[#242424] px-2 text-sm text-white outline-none" onChange={(event) => onChange(event.target.value)} value={value}>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function ColorInput({ label, onChange, value }: { label: string; onChange: (value: string) => void; value: string }) {
+  return (
+    <label className="grid gap-1 text-xs text-white/55">
+      {label}
+      <div className="grid grid-cols-[42px_1fr] gap-2">
+        <input className="h-9 w-full rounded-sm border border-white/10 bg-transparent" onChange={(event) => onChange(event.target.value)} type="color" value={value.startsWith("#") ? value : "#ffffff"} />
+        <input className="h-9 rounded-sm border border-white/10 bg-white/[0.06] px-2 text-sm text-white outline-none" onChange={(event) => onChange(event.target.value)} value={value} />
+      </div>
+    </label>
+  );
+}
+
+function ToggleInput({ checked, label, onChange }: { checked: boolean; label: string; onChange: (value: boolean) => void }) {
+  return (
+    <label className="flex items-center justify-between gap-3 text-sm text-white/70">
+      {label}
+      <input checked={checked} onChange={(event) => onChange(event.target.checked)} type="checkbox" />
+    </label>
+  );
+}
+
+function UploadButton({ label, onUpload }: { label: string; onUpload: (file: File | null) => void }) {
+  return (
+    <label className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/[0.06] text-sm text-white/75">
+      <ImageIcon size={15} />
+      {label}
+      <input accept="image/*" className="hidden" onChange={(event) => onUpload(event.target.files?.[0] ?? null)} type="file" />
     </label>
   );
 }

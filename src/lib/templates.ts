@@ -7,6 +7,7 @@ import type {
   TemplateId,
   WebsiteContent,
 } from "./types";
+import { createCanvasSite } from "./canvas";
 
 export const FREE_TEMPLATE_IDS: TemplateId[] = ["blank", "apology", "birthday"];
 
@@ -145,6 +146,48 @@ export const templates: TemplateDefinition[] = [
     ],
   },
   {
+    id: "flower-gift",
+    name: "Flower Gift",
+    category: "Interactive gift",
+    description:
+      "Long-distance bouquet flow with keypad unlock, animated stickers, gallery, and letter reveal.",
+    free: false,
+    theme: THEMES[4],
+    heroImage: sampleImage,
+    sections: [
+      section("hero", "hero", "A bouquet", "A bouquet for you", "Unlock a small gift page with floating flowers and a personal note."),
+      section("note", "note", "Distance", "Far, but not absent", "A premium romantic gift page with interactive reveals."),
+    ],
+  },
+  {
+    id: "password-surprise",
+    name: "Password Surprise",
+    category: "Interactive gift",
+    description:
+      "A tasteful password-protected surprise with keypad entry and a hidden scratch reveal.",
+    free: false,
+    theme: THEMES[0],
+    heroImage: sampleImage,
+    sections: [
+      section("hero", "hero", "Locked", "Locked surprise", "Give the page a personal code before the gift opens."),
+      section("note", "note", "Reveal", "The soft part", "A hidden note and image reveal after unlock."),
+    ],
+  },
+  {
+    id: "scratch-reveal",
+    name: "Scratch Reveal",
+    category: "Interactive gift",
+    description:
+      "Polaroid-style photo collage with scratch cards, sealed notes, and hidden messages.",
+    free: false,
+    theme: THEMES[4],
+    heroImage: sampleImage,
+    sections: [
+      section("hero", "hero", "Scratch", "Scratch the memories", "Reveal hidden photos and messages in a premium collage."),
+      section("gallery", "gallery", "Photos", "Small archive", "A cinematic gift interaction for special moments."),
+    ],
+  },
+  {
     id: "profilito",
     name: "Profilito",
     category: "Profile",
@@ -179,7 +222,9 @@ export function getTemplate(id?: string | null) {
 }
 
 export function canUseTemplate(templateId: TemplateId, plan: Plan) {
-  return plan === "paid" || FREE_TEMPLATE_IDS.includes(templateId);
+  void templateId;
+  void plan;
+  return true;
 }
 
 export function makeSlug(input: string) {
@@ -198,6 +243,7 @@ export function createWebsiteFromTemplate(
 ): WebsiteContent {
   const template = getTemplate(templateId);
   const title = template.name === "Blank" ? "Untitled Luvtale" : `${template.name} Page`;
+  const canvas = createCanvasSite(template.id, title);
 
   return {
     id: crypto.randomUUID(),
@@ -209,6 +255,7 @@ export function createWebsiteFromTemplate(
     theme: template.theme,
     heroImage: template.heroImage,
     sections: template.sections.map((item) => ({ ...item, items: [...(item.items ?? [])] })),
+    canvas,
     isPublished: false,
     updatedAt: new Date().toISOString(),
   };

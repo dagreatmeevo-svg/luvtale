@@ -1,4 +1,5 @@
 import type { WebsiteContent } from "@/lib/types";
+import { CanvasRenderer } from "./canvas-renderer";
 
 type Props = {
   site: WebsiteContent;
@@ -6,6 +7,24 @@ type Props = {
 };
 
 export function SitePreview({ site, compact = false }: Props) {
+  if (site.canvas) {
+    if (compact) {
+      return (
+        <div className="h-[472px] w-[242px] overflow-hidden rounded-md">
+          <div className="origin-top-left scale-[0.62]">
+            <CanvasRenderer site={site} />
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="rounded-md">
+        <CanvasRenderer site={site} />
+      </div>
+    );
+  }
+
   return (
     <article
       className={`mini-preview overflow-hidden rounded-md border border-black/10 ${compact ? "text-[8px]" : ""}`}

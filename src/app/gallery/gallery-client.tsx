@@ -9,7 +9,6 @@ import { SitePreview } from "@/components/site-preview";
 import {
   canUseTemplate,
   createWebsiteFromTemplate,
-  FREE_TEMPLATE_IDS,
   templates,
 } from "@/lib/templates";
 import { getStoredPlan, setStoredPlan } from "@/lib/website-store";
@@ -51,8 +50,8 @@ export function GalleryClient() {
             </p>
             <h1 className="mt-4 text-5xl font-semibold tracking-normal">Choose a sharp start.</h1>
             <p className="mt-4 max-w-2xl leading-7 text-muted">
-              Free unlocks {FREE_TEMPLATE_IDS.length} templates. The $3 plan unlocks every
-              premium template and removes MVP editing limits.
+              Local creative testing is fully unlocked right now: every template opens in the
+              upgraded canvas editor with drag, layers, reveals, uploads, and publishing.
             </p>
           </div>
           <div className="inline-grid grid-cols-2 rounded-sm border border-line bg-white/70 p-1 text-sm">
