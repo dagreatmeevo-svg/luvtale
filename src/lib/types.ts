@@ -77,6 +77,9 @@ export type CanvasElement = {
   subtext?: string;
   src?: string;
   fit?: "cover" | "contain";
+  imageScale?: number;
+  objectPositionX?: number;
+  objectPositionY?: number;
   href?: string;
   icon?: string;
   color?: string;
@@ -101,6 +104,8 @@ export type CanvasElement = {
   audioUrl?: string;
   autoplay?: boolean;
   muted?: boolean;
+  startTime?: number;
+  controls?: boolean;
   shadow?: CanvasShadow;
   aspectRatio?: CanvasAspectRatio;
   locked?: boolean;
@@ -111,6 +116,10 @@ export type CanvasDeviceLayout = {
   height: number;
   background: string;
   backgroundImage?: string;
+  backgroundFit?: "cover" | "contain";
+  backgroundScale?: number;
+  backgroundPositionX?: number;
+  backgroundPositionY?: number;
   texture?: CanvasTexture;
   elements: CanvasElement[];
 };
@@ -122,6 +131,10 @@ export type CanvasPage = {
   height: number;
   background: string;
   backgroundImage?: string;
+  backgroundFit?: "cover" | "contain";
+  backgroundScale?: number;
+  backgroundPositionX?: number;
+  backgroundPositionY?: number;
   texture?: CanvasTexture;
   elements: CanvasElement[];
   deviceLayouts?: Partial<Record<CanvasDevice, CanvasDeviceLayout>>;

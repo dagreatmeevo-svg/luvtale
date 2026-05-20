@@ -36,6 +36,7 @@ type Interaction =
       id: string;
       startX: number;
       startY: number;
+      scale: number;
       origin: CanvasElement;
       centerX?: number;
       centerY?: number;
@@ -90,6 +91,14 @@ function getYouTubeSrc(element: CanvasElement) {
     params.set("mute", "1");
   }
 
+  if (element.controls === false) {
+    params.set("controls", "0");
+  }
+
+  if (element.startTime && element.startTime > 0) {
+    params.set("start", String(Math.round(element.startTime)));
+  }
+
   const suffix = params.toString();
 
   if (!src) {
@@ -108,6 +117,24 @@ function getYouTubeSrc(element: CanvasElement) {
   }
 
   return `${base}${base.includes("?") ? "&" : "?"}${suffix}`;
+}
+
+function mediaStyle(element: CanvasElement): React.CSSProperties {
+  return {
+    objectFit: element.fit ?? "cover",
+    objectPosition: `${element.objectPositionX ?? 50}% ${element.objectPositionY ?? 50}%`,
+    transform: `scale(${element.imageScale ?? 1})`,
+    transformOrigin: `${element.objectPositionX ?? 50}% ${element.objectPositionY ?? 50}%`,
+  };
+}
+
+function pageBackgroundStyle(pageItem: CanvasPage): React.CSSProperties {
+  return {
+    objectFit: pageItem.backgroundFit ?? "cover",
+    objectPosition: `${pageItem.backgroundPositionX ?? 50}% ${pageItem.backgroundPositionY ?? 50}%`,
+    transform: `scale(${pageItem.backgroundScale ?? 1})`,
+    transformOrigin: `${pageItem.backgroundPositionX ?? 50}% ${pageItem.backgroundPositionY ?? 50}%`,
+  };
 }
 
 export function CanvasRenderer({
@@ -217,8 +244,8 @@ export function CanvasRenderer({
     const currentPage = resolvedPage;
 
     function onMove(event: PointerEvent) {
-      const dx = event.clientX - currentInteraction.startX;
-      const dy = event.clientY - currentInteraction.startY;
+      const dx = (event.clientX - currentInteraction.startX) / currentInteraction.scale;
+      const dy = (event.clientY - currentInteraction.startY) / currentInteraction.scale;
 
       if (currentInteraction.action === "move") {
         changeElement(currentInteraction.id, {
@@ -356,9 +383,10 @@ export function CanvasRenderer({
       id: elementItem.id,
       startX: event.clientX,
       startY: event.clientY,
+      scale: stageScale,
       origin: { ...elementItem },
-      centerX: rect ? rect.left + elementItem.x + elementItem.width / 2 : undefined,
-      centerY: rect ? rect.top + elementItem.y + elementItem.height / 2 : undefined,
+      centerX: rect ? rect.left + (elementItem.x + elementItem.width / 2) * stageScale : undefined,
+      centerY: rect ? rect.top + (elementItem.y + elementItem.height / 2) * stageScale : undefined,
     });
   }
 
@@ -394,8 +422,9 @@ export function CanvasRenderer({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             alt=""
-            className="absolute inset-0 h-full w-full object-cover opacity-60"
+            className="absolute inset-0 h-full w-full opacity-60"
             src={resolvedPage.backgroundImage}
+            style={pageBackgroundStyle(resolvedPage)}
           />
         )}
         {editable && (
@@ -474,7 +503,7 @@ export function CanvasRenderer({
                 <>
                   <button
                     aria-label="Resize element"
-                    className="absolute -bottom-3 -right-3 z-50 grid size-7 place-items-center rounded-full border border-white bg-[#141414] text-white shadow"
+                    className="absolute -bottom-4 -right-4 z-50 grid size-9 touch-none place-items-center rounded-full border border-white bg-[#141414] text-white shadow"
                     onPointerDown={(event) => startInteraction(event, elementItem, "resize")}
                     type="button"
                   >
@@ -482,7 +511,7 @@ export function CanvasRenderer({
                   </button>
                   <button
                     aria-label="Rotate element"
-                    className="absolute -right-3 -top-3 z-50 grid size-7 place-items-center rounded-full border border-white bg-[#141414] text-white shadow"
+                    className="absolute -right-4 -top-4 z-50 grid size-9 touch-none place-items-center rounded-full border border-white bg-[#141414] text-white shadow"
                     onPointerDown={(event) => startInteraction(event, elementItem, "rotate")}
                     type="button"
                   >
@@ -642,7 +671,7 @@ function ElementView({
           alt=""
           className="h-full w-full"
           src={element.src}
-          style={{ objectFit: element.fit ?? "cover" }}
+          style={mediaStyle(element)}
         />
       </div>
     );
@@ -768,7 +797,7 @@ function ElementView({
           alt=""
           className="absolute inset-0 h-full w-full"
           src={element.src}
-          style={{ objectFit: element.fit ?? "cover" }}
+          style={mediaStyle(element)}
         />
         <div
           className={`absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,#ded4cf,#f3eee9)] font-serif text-xl italic text-white transition-all duration-500 ${
@@ -798,7 +827,7 @@ function ElementView({
           alt=""
           className="h-full w-full"
           src={items[current]}
-          style={{ objectFit: element.fit ?? "cover" }}
+          style={mediaStyle(element)}
         />
         <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1">
           {items.map((item, index) => (

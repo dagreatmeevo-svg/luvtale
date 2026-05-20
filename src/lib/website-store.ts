@@ -33,6 +33,36 @@ function writeLocalSites(sites: WebsiteContent[]) {
   window.localStorage.setItem(SITE_KEY, JSON.stringify(sites));
 }
 
+function uniqueLocalSlug(site: WebsiteContent, sites: WebsiteContent[]) {
+  const base = makeSlug(site.slug || site.title);
+  const taken = new Set(sites.filter((item) => item.id !== site.id).map((item) => item.slug));
+  let candidate = base;
+  let suffix = 2;
+
+  while (taken.has(candidate)) {
+    candidate = `${base}-${suffix}`;
+    suffix += 1;
+  }
+
+  return candidate;
+}
+
+function isStoredAsset(value: string) {
+  return value.startsWith("/") || value.startsWith("http");
+}
+
+function getCanvasImageRefs(site: WebsiteContent) {
+  return (
+    site.canvas?.pages.flatMap((page) => [
+      ...(page.backgroundImage && isStoredAsset(page.backgroundImage) ? [page.backgroundImage] : []),
+      ...page.elements.flatMap((element) => [
+        ...(element.src && isStoredAsset(element.src) ? [element.src] : []),
+        ...(element.items ?? []).filter(isStoredAsset),
+      ]),
+    ]) ?? []
+  );
+}
+
 export function getStoredPlan(): Plan {
   if (typeof window === "undefined") {
     return "free";
@@ -103,9 +133,10 @@ export async function findPublishedWebsite(slug: string) {
 
 export async function saveWebsite(site: WebsiteContent) {
   const now = new Date().toISOString();
+  const localSites = readLocalSites();
   const nextSite = {
     ...site,
-    slug: makeSlug(site.slug || site.title),
+    slug: uniqueLocalSlug(site, localSites),
     updatedAt: now,
   };
 
@@ -113,23 +144,16 @@ export async function saveWebsite(site: WebsiteContent) {
   const user = await getCurrentUser();
 
   if (!supabase || !user) {
-    const sites = readLocalSites();
-    const existingIndex = sites.findIndex((item) => item.id === nextSite.id);
+    const existingIndex = localSites.findIndex((item) => item.id === nextSite.id);
     const nextSites =
       existingIndex >= 0
-        ? sites.map((item) => (item.id === nextSite.id ? nextSite : item))
-        : [nextSite, ...sites];
+        ? localSites.map((item) => (item.id === nextSite.id ? nextSite : item))
+        : [nextSite, ...localSites];
     writeLocalSites(nextSites);
     return nextSite;
   }
 
-  const canvasImageRefs =
-    nextSite.canvas?.pages.flatMap((page) =>
-      page.elements.flatMap((element) => [
-        ...(element.src ? [element.src] : []),
-        ...(element.items ?? []).filter((item) => item.startsWith("/") || item.startsWith("http")),
-      ]),
-    ) ?? [];
+  const canvasImageRefs = getCanvasImageRefs(nextSite);
 
   const payload = {
     id: nextSite.id,
@@ -162,6 +186,14 @@ export async function publishWebsite(site: WebsiteContent) {
 }
 
 export async function uploadImage(file: File, siteId: string) {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Please choose an image file.");
+  }
+
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("Images must be under 8 MB for the MVP uploader.");
+  }
+
   const supabase = createClient();
   const user = await getCurrentUser();
 
@@ -174,11 +206,12 @@ export async function uploadImage(file: File, siteId: string) {
     });
   }
 
-  const extension = file.name.split(".").pop() ?? "png";
+  const extension = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "").toLowerCase() || "png";
   const path = `${user.id}/${siteId}/${crypto.randomUUID()}.${extension}`;
 
   const { error } = await supabase.storage.from("luvtale-assets").upload(path, file, {
     cacheControl: "3600",
+    contentType: file.type,
     upsert: true,
   });
 

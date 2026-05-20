@@ -17,7 +17,20 @@ export function PublicSiteClient({ slug }: { slug: string }) {
   }, [slug]);
 
   if (loading) {
-    return <main className="grid min-h-screen place-items-center text-muted">Loading Luvtale...</main>;
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#f5f2ec] p-6 text-center">
+        <div className="w-full max-w-sm rounded-md border border-line bg-white/70 p-6 shadow-[0_24px_80px_rgba(20,20,20,0.08)]">
+          <div className="mx-auto grid size-11 place-items-center rounded-sm bg-[#141414] text-[#f5f2ec]">
+            L
+          </div>
+          <h1 className="mt-5 text-2xl font-semibold">Opening this Luvtale</h1>
+          <div className="mt-5 grid gap-2">
+            <span className="h-2 rounded-full bg-black/10" />
+            <span className="mx-auto h-2 w-2/3 rounded-full bg-black/10" />
+          </div>
+        </div>
+      </main>
+    );
   }
 
   if (!site) {

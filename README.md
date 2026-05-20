@@ -48,6 +48,13 @@ The migration creates:
 
 ## Creative editor
 
-The editor is locally unlocked for full testing. It supports a mobile canvas with drag, resize, rotate, duplicate, delete, layer ordering, undo/redo, multi-page editing, uploads, background styling, and published pages that use the same renderer.
+The editor is locally unlocked for full testing. It supports mobile, tablet, and desktop canvases with drag, resize, rotate, duplicate, delete, layer ordering, undo/redo, multi-page editing, uploads, background styling, and published pages that use the same renderer.
 
 Canvas blocks include text, buttons, images, shapes, stickers, YouTube embeds, audio/music, password screens, yes/no prompts, scratch reveals, countdowns, galleries, envelopes, and reaction widgets.
+
+Recent editor polish includes:
+
+- Custom editable slugs, preview-before-publish, copied share links, and saved/published status.
+- Mobile editor panels for blocks, canvas, and settings so the builder is usable on narrow screens.
+- Image/background fit, crop position, and zoom controls that render in both the editor and published site.
+- YouTube controls for autoplay, mute, native controls, start time, and quick 16:9 sizing.

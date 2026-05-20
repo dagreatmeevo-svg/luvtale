@@ -10,8 +10,11 @@ import {
   ArrowUp,
   ArrowUpRight,
   CalendarDays,
+  CheckCircle2,
+  Clipboard,
   Copy,
   Download,
+  Eye,
   GalleryHorizontal,
   Grid3X3,
   Heart,
@@ -28,6 +31,8 @@ import {
   Redo2,
   Save,
   Send,
+  Settings2,
+  Sidebar,
   Sparkles,
   Square,
   Smartphone,
@@ -36,6 +41,7 @@ import {
   Type,
   Undo2,
   Video,
+  X,
 } from "lucide-react";
 import { CanvasRenderer } from "@/components/canvas-renderer";
 import {
@@ -54,7 +60,7 @@ import {
   withActiveCanvasPage,
   withActiveCanvasPageDeviceLayout,
 } from "@/lib/canvas";
-import { createWebsiteFromTemplate, getTemplate } from "@/lib/templates";
+import { createWebsiteFromTemplate, getTemplate, makeSlug } from "@/lib/templates";
 import {
   findWebsite,
   publishWebsite,
@@ -77,6 +83,8 @@ type ToolItem = {
   label: string;
   icon: React.ComponentType<{ size?: number }>;
 };
+
+type MobilePanel = "blocks" | "canvas" | "settings";
 
 const tools: ToolItem[] = [
   { type: "text", label: "Text", icon: Type },
@@ -149,6 +157,11 @@ export function EditorClient() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [device, setDevice] = useState<CanvasDevice>("mobile");
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>("canvas");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [origin] = useState(() => (typeof window === "undefined" ? "" : window.location.origin));
+  const [shareCopied, setShareCopied] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const keyboardStateRef = useRef<{
     activePage: CanvasPage | null;
     selectedElement: CanvasElement | null;
@@ -168,10 +181,14 @@ export function EditorClient() {
       findWebsite(siteId).then((existing) => {
         window.requestAnimationFrame(() => {
           if (existing) {
-            setSite(ensureCanvas(existing));
+            const nextSite = ensureCanvas(existing);
+            setSite(nextSite);
+            setLastSavedAt(nextSite.updatedAt);
           } else {
+            const nextSite = createWebsiteFromTemplate("blank", "paid");
             setStatus("Site was not found. A new full-access draft was created.");
-            setSite(createWebsiteFromTemplate("blank", "paid"));
+            setSite(nextSite);
+            setLastSavedAt(nextSite.updatedAt);
           }
         });
       });
@@ -179,7 +196,9 @@ export function EditorClient() {
     }
 
     const frame = window.requestAnimationFrame(() => {
-      setSite(createWebsiteFromTemplate(getTemplate(templateId).id, "paid"));
+      const nextSite = createWebsiteFromTemplate(getTemplate(templateId).id, "paid");
+      setSite(nextSite);
+      setLastSavedAt(nextSite.updatedAt);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [params]);
@@ -197,6 +216,14 @@ export function EditorClient() {
 
     return activePage.elements.find((element) => element.id === selectedId) ?? null;
   }, [activePage, selectedId]);
+  const publicPath = site ? `/site/${makeSlug(site.slug || site.title)}` : "";
+  const shareUrl = origin && publicPath ? `${origin}${publicPath}` : publicPath;
+  const hasUnsavedChanges = Boolean(past.length);
+  const saveLabel = hasUnsavedChanges
+    ? "Unsaved"
+    : lastSavedAt
+      ? `Saved ${new Date(lastSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+      : "Draft";
 
   function commit(updater: (current: WebsiteContent) => WebsiteContent, record = true) {
     if (!site) {
@@ -447,6 +474,11 @@ export function EditorClient() {
     }));
   }
 
+  function updateSlug(value: string) {
+    commit((current) => ({ ...current, slug: makeSlug(value || current.title) }));
+    setShareCopied(false);
+  }
+
   function undo() {
     const [previous, ...rest] = past;
     if (!previous || !site) {
@@ -508,6 +540,7 @@ export function EditorClient() {
       setSite(saved);
       setPast([]);
       setFuture([]);
+      setLastSavedAt(saved.updatedAt);
       setStatus("Saved locally and to Supabase when configured.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Save failed.");
@@ -526,11 +559,27 @@ export function EditorClient() {
     try {
       const published = await publishWebsite(site);
       setSite(published);
+      setLastSavedAt(published.updatedAt);
       setStatus(`Published at /site/${published.slug}`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Publish failed.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function copyShareLink() {
+    if (!shareUrl) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      setStatus(site?.isPublished ? "Share link copied." : "Preview link copied. Publish when you are ready to make it live.");
+      window.setTimeout(() => setShareCopied(false), 1600);
+    } catch {
+      setStatus(`Share link: ${shareUrl}`);
     }
   }
 
@@ -543,23 +592,30 @@ export function EditorClient() {
   }
 
   return (
-    <main className="min-h-screen bg-[#111111] text-[#f5f2ec] lg:grid lg:h-screen lg:grid-rows-[56px_1fr] lg:overflow-hidden">
-      <header className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171717] px-3 py-2 lg:flex-nowrap lg:py-0">
+    <main className="min-h-screen bg-[#111111] text-[#f5f2ec] lg:grid lg:h-screen lg:grid-rows-[64px_1fr] lg:overflow-hidden">
+      <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171717] px-3 py-2 lg:flex-nowrap lg:py-0">
         <div className="flex min-w-0 items-center gap-3">
           <Link className="grid size-9 place-items-center rounded-sm bg-[#f5f2ec] text-[#141414]" href="/">
             <Sparkles size={16} />
           </Link>
           <div className="min-w-0">
-            <input
-              className="w-[180px] bg-transparent text-sm font-semibold outline-none sm:w-[220px]"
-              onChange={(event) => commit((current) => ({ ...current, title: event.target.value }))}
-              value={site.title}
-            />
-            <div className="flex items-center gap-2 font-mono text-[11px] text-white/45">
-              <span>/site/</span>
+            <div className="flex items-center gap-2">
               <input
-                className="w-[130px] bg-transparent outline-none sm:w-[170px]"
-                onChange={(event) => commit((current) => ({ ...current, slug: event.target.value }))}
+                className="w-[180px] bg-transparent text-sm font-semibold outline-none sm:w-[220px]"
+                onChange={(event) => commit((current) => ({ ...current, title: event.target.value }))}
+                value={site.title}
+              />
+              <span className={`inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-[11px] ${hasUnsavedChanges ? "border-[#bd8b45]/30 text-[#d7ad76]" : "border-white/10 text-white/48"}`}>
+                {hasUnsavedChanges ? <span className="size-1.5 rounded-full bg-[#d7ad76]" /> : <CheckCircle2 size={12} />}
+                {saveLabel}
+              </span>
+            </div>
+            <div className="mt-1 flex min-w-0 items-center gap-2 font-mono text-[11px] text-white/45">
+              <span className="shrink-0">/site/</span>
+              <input
+                aria-label="Published site slug"
+                className="w-[130px] rounded-sm bg-white/[0.04] px-1 py-0.5 outline-none focus:bg-white/[0.08] sm:w-[170px]"
+                onChange={(event) => updateSlug(event.target.value)}
                 value={site.slug}
               />
             </div>
@@ -582,6 +638,22 @@ export function EditorClient() {
           </IconButton>
           <button
             className="inline-flex h-9 items-center gap-2 rounded-sm border border-white/12 px-3 text-sm text-white/80"
+            onClick={() => setPreviewOpen(true)}
+            type="button"
+          >
+            <Eye size={15} />
+            Preview
+          </button>
+          <button
+            className="inline-flex h-9 items-center gap-2 rounded-sm border border-white/12 px-3 text-sm text-white/80"
+            onClick={() => void copyShareLink()}
+            type="button"
+          >
+            {shareCopied ? <CheckCircle2 size={15} /> : <Clipboard size={15} />}
+            Share
+          </button>
+          <button
+            className="inline-flex h-9 items-center gap-2 rounded-sm border border-white/12 px-3 text-sm text-white/80"
             disabled={busy}
             onClick={handleSave}
             type="button"
@@ -601,7 +673,7 @@ export function EditorClient() {
           {site.isPublished && (
             <Link
               className="grid size-9 place-items-center rounded-sm border border-white/12 text-white/80"
-              href={`/site/${site.slug}`}
+              href={publicPath}
             >
               <ArrowUpRight size={16} />
             </Link>
@@ -609,8 +681,30 @@ export function EditorClient() {
         </div>
       </header>
 
+      <div className="sticky top-0 z-20 grid grid-cols-3 gap-1 border-b border-white/10 bg-[#171717] p-2 lg:hidden">
+        {[
+          { id: "blocks", label: "Blocks", icon: Sidebar },
+          { id: "canvas", label: "Canvas", icon: Smartphone },
+          { id: "settings", label: "Settings", icon: Settings2 },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = mobilePanel === item.id;
+          return (
+            <button
+              className={`inline-flex h-10 items-center justify-center gap-2 rounded-sm text-sm ${active ? "bg-[#f5f2ec] text-[#141414]" : "bg-white/[0.04] text-white/68"}`}
+              key={item.id}
+              onClick={() => setMobilePanel(item.id as MobilePanel)}
+              type="button"
+            >
+              <Icon size={15} />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[280px_1fr_340px]">
-        <aside className="min-h-0 overflow-y-auto border-b border-white/10 bg-[#171717] lg:border-b-0 lg:border-r">
+        <aside className={`${mobilePanel === "blocks" ? "block" : "hidden"} min-h-0 overflow-y-auto border-b border-white/10 bg-[#171717] lg:block lg:border-b-0 lg:border-r`}>
           <PanelSection title="Add blocks">
             <div className="grid grid-cols-2 gap-2">
               {tools.map((tool) => {
@@ -680,8 +774,8 @@ export function EditorClient() {
           </PanelSection>
         </aside>
 
-        <section className="min-h-0 overflow-auto bg-[#222]">
-          <div className="flex min-h-full flex-col items-center gap-4 p-4 sm:p-6 lg:p-8">
+        <section className={`${mobilePanel === "canvas" ? "block" : "hidden"} min-h-0 overflow-auto bg-[#222] lg:block`}>
+          <div className="flex min-h-[calc(100vh-130px)] flex-col items-center gap-4 p-3 sm:p-6 lg:min-h-full lg:p-8">
             {status && (
               <div className="w-full max-w-[1180px] rounded-sm border border-white/10 bg-[#171717] px-3 py-2 text-sm text-white/70">
                 {status}
@@ -718,11 +812,22 @@ export function EditorClient() {
               <span className="font-mono">
                 {activePage.width} x {activePage.height}
               </span>
+              {selectedElement && (
+                <button
+                  className="inline-flex h-8 items-center gap-2 rounded-sm border border-white/10 bg-[#171717] px-3 text-xs text-white/70 lg:hidden"
+                  onClick={() => setMobilePanel("settings")}
+                  type="button"
+                >
+                  <Settings2 size={14} />
+                  Edit {selectedElement.type}
+                </button>
+              )}
             </div>
             <CanvasRenderer
               canvas={canvas}
               device={device}
               editable
+              fitToViewport
               onElementChange={(elementId, patch) => updateElement(elementId, patch)}
               onNavigatePage={setActivePage}
               onSelect={setSelectedId}
@@ -734,7 +839,7 @@ export function EditorClient() {
           </div>
         </section>
 
-        <aside className="min-h-0 overflow-y-auto border-t border-white/10 bg-[#171717] lg:border-l lg:border-t-0">
+        <aside className={`${mobilePanel === "settings" ? "block" : "hidden"} min-h-0 overflow-y-auto border-t border-white/10 bg-[#171717] lg:block lg:border-l lg:border-t-0`}>
           <PropertiesPanel
             activePage={activePage}
             canvas={canvas}
@@ -747,6 +852,16 @@ export function EditorClient() {
           />
         </aside>
       </div>
+      {previewOpen && (
+        <PreviewModal
+          busy={busy}
+          onClose={() => setPreviewOpen(false)}
+          onCopy={() => void copyShareLink()}
+          onPublish={() => void handlePublish()}
+          shareUrl={shareUrl}
+          site={site}
+        />
+      )}
     </main>
   );
 }
@@ -796,6 +911,65 @@ function IconButton({
   );
 }
 
+function PreviewModal({
+  busy,
+  onClose,
+  onCopy,
+  onPublish,
+  shareUrl,
+  site,
+}: {
+  busy: boolean;
+  onClose: () => void;
+  onCopy: () => void;
+  onPublish: () => void;
+  shareUrl: string;
+  site: WebsiteContent;
+}) {
+  return (
+    <div className="fixed inset-0 z-[2000] grid bg-black/70 p-3 backdrop-blur-sm sm:p-6">
+      <div className="mx-auto grid h-full w-full max-w-6xl min-h-0 grid-rows-[auto_1fr] overflow-hidden rounded-md border border-white/10 bg-[#151515] shadow-[0_30px_120px_rgba(0,0,0,0.48)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40">Preview before publish</p>
+            <p className="mt-1 truncate font-mono text-xs text-white/58">{shareUrl}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              className="inline-flex h-9 items-center gap-2 rounded-sm border border-white/12 px-3 text-sm text-white/80"
+              onClick={onCopy}
+              type="button"
+            >
+              <Clipboard size={15} />
+              Copy link
+            </button>
+            <button
+              className="inline-flex h-9 items-center gap-2 rounded-sm bg-[#f5f2ec] px-3 text-sm font-medium text-[#141414] disabled:opacity-50"
+              disabled={busy}
+              onClick={onPublish}
+              type="button"
+            >
+              <Send size={15} />
+              Publish
+            </button>
+            <button
+              className="grid size-9 place-items-center rounded-sm border border-white/12 text-white/80"
+              aria-label="Close preview"
+              onClick={onClose}
+              type="button"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+        <div className="min-h-0 overflow-auto bg-[#f5f2ec] p-3">
+          <CanvasRenderer site={site} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PropertiesPanel({
   activePage,
   canvas,
@@ -834,6 +1008,34 @@ function PropertiesPanel({
               value={activePage.backgroundImage ?? ""}
             />
             <UploadButton label="Set background image" onUpload={uploadForSelection} />
+            <SelectInput
+              label="Background fit"
+              onChange={(value) => onUpdatePage({ backgroundFit: value as CanvasPage["backgroundFit"] })}
+              options={["cover", "contain"]}
+              value={activePage.backgroundFit ?? "cover"}
+            />
+            <RangeInput
+              label="Background X"
+              max={100}
+              min={0}
+              onChange={(value) => onUpdatePage({ backgroundPositionX: value })}
+              value={activePage.backgroundPositionX ?? 50}
+            />
+            <RangeInput
+              label="Background Y"
+              max={100}
+              min={0}
+              onChange={(value) => onUpdatePage({ backgroundPositionY: value })}
+              value={activePage.backgroundPositionY ?? 50}
+            />
+            <RangeInput
+              label="Background zoom"
+              max={2}
+              min={1}
+              onChange={(value) => onUpdatePage({ backgroundScale: value })}
+              step={0.05}
+              value={activePage.backgroundScale ?? 1}
+            />
           </div>
         </PanelSection>
         <PanelSection title="Gift settings">
@@ -1004,6 +1206,53 @@ function PropertiesPanel({
               value={element.fit ?? "cover"}
             />
           )}
+          {["image", "scratch", "gallery"].includes(element.type) && (
+            <div className="grid gap-3 rounded-sm border border-white/10 bg-white/[0.035] p-3">
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { label: "Top", x: 50, y: 0 },
+                  { label: "Center", x: 50, y: 50 },
+                  { label: "Bottom", x: 50, y: 100 },
+                ].map((preset) => (
+                  <button
+                    className="h-8 rounded-sm border border-white/10 bg-white/[0.05] text-xs text-white/68"
+                    key={preset.label}
+                    onClick={() =>
+                      onUpdateElement(element.id, {
+                        objectPositionX: preset.x,
+                        objectPositionY: preset.y,
+                      })
+                    }
+                    type="button"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              <RangeInput
+                label="Crop X"
+                max={100}
+                min={0}
+                onChange={(value) => onUpdateElement(element.id, { objectPositionX: value })}
+                value={element.objectPositionX ?? 50}
+              />
+              <RangeInput
+                label="Crop Y"
+                max={100}
+                min={0}
+                onChange={(value) => onUpdateElement(element.id, { objectPositionY: value })}
+                value={element.objectPositionY ?? 50}
+              />
+              <RangeInput
+                label="Zoom"
+                max={2.5}
+                min={1}
+                onChange={(value) => onUpdateElement(element.id, { imageScale: value })}
+                step={0.05}
+                value={element.imageScale ?? 1}
+              />
+            </div>
+          )}
           {element.type === "youtube" && (
             <>
               <ToggleInput
@@ -1016,6 +1265,29 @@ function PropertiesPanel({
                 label="Muted"
                 onChange={(value) => onUpdateElement(element.id, { muted: value })}
               />
+              <ToggleInput
+                checked={element.controls ?? true}
+                label="Player controls"
+                onChange={(value) => onUpdateElement(element.id, { controls: value })}
+              />
+              <NumberInput
+                label="Start at seconds"
+                min={0}
+                onChange={(value) => onUpdateElement(element.id, { startTime: value })}
+                value={element.startTime ?? 0}
+              />
+              <button
+                className="h-9 rounded-sm border border-white/10 bg-white/[0.06] px-3 text-xs text-white/70"
+                onClick={() =>
+                  onUpdateElement(element.id, {
+                    aspectRatio: "16:9",
+                    height: Math.round(element.width / (16 / 9)),
+                  })
+                }
+                type="button"
+              >
+                Fit video ratio
+              </button>
             </>
           )}
           {["image", "scratch", "gallery"].includes(element.type) && <UploadButton label="Upload / add image" onUpload={uploadForSelection} />}
@@ -1153,6 +1425,41 @@ function NumberInput({
   );
 }
 
+function RangeInput({
+  label,
+  max,
+  min,
+  onChange,
+  step = 1,
+  value,
+}: {
+  label: string;
+  max: number;
+  min: number;
+  onChange: (value: number) => void;
+  step?: number;
+  value: number;
+}) {
+  return (
+    <label className="grid gap-1 text-xs text-white/55">
+      <span className="flex items-center justify-between">
+        {label}
+        <span className="font-mono text-white/40">{Number.isInteger(value) ? value : value.toFixed(2)}</span>
+      </span>
+      <input
+        className="h-9 accent-[#f5f2ec]"
+        max={max}
+        min={min}
+        onChange={(event) => onChange(Number(event.target.value))}
+        onInput={(event) => onChange(Number(event.currentTarget.value))}
+        step={step}
+        type="range"
+        value={value}
+      />
+    </label>
+  );
+}
+
 function SelectInput({
   label,
   onChange,
@@ -1234,7 +1541,15 @@ function UploadButton({ label, onUpload }: { label: string; onUpload: (file: Fil
     <label className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/[0.06] text-sm text-white/75">
       <ImageIcon size={15} />
       {label}
-      <input accept="image/*" className="hidden" onChange={(event) => onUpload(event.target.files?.[0] ?? null)} type="file" />
+      <input
+        accept="image/*"
+        className="hidden"
+        onChange={(event) => {
+          onUpload(event.target.files?.[0] ?? null);
+          event.currentTarget.value = "";
+        }}
+        type="file"
+      />
     </label>
   );
 }
