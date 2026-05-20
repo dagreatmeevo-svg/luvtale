@@ -543,22 +543,22 @@ export function EditorClient() {
   }
 
   return (
-    <main className="grid h-screen grid-rows-[56px_1fr] overflow-hidden bg-[#111111] text-[#f5f2ec]">
-      <header className="flex items-center justify-between border-b border-white/10 bg-[#171717] px-3">
+    <main className="min-h-screen bg-[#111111] text-[#f5f2ec] lg:grid lg:h-screen lg:grid-rows-[56px_1fr] lg:overflow-hidden">
+      <header className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171717] px-3 py-2 lg:flex-nowrap lg:py-0">
         <div className="flex min-w-0 items-center gap-3">
           <Link className="grid size-9 place-items-center rounded-sm bg-[#f5f2ec] text-[#141414]" href="/">
             <Sparkles size={16} />
           </Link>
           <div className="min-w-0">
             <input
-              className="w-[220px] bg-transparent text-sm font-semibold outline-none"
+              className="w-[180px] bg-transparent text-sm font-semibold outline-none sm:w-[220px]"
               onChange={(event) => commit((current) => ({ ...current, title: event.target.value }))}
               value={site.title}
             />
             <div className="flex items-center gap-2 font-mono text-[11px] text-white/45">
               <span>/site/</span>
               <input
-                className="w-[170px] bg-transparent outline-none"
+                className="w-[130px] bg-transparent outline-none sm:w-[170px]"
                 onChange={(event) => commit((current) => ({ ...current, slug: event.target.value }))}
                 value={site.slug}
               />
@@ -566,7 +566,7 @@ export function EditorClient() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <IconButton disabled={!past.length} label="Undo" onClick={undo}>
             <Undo2 size={16} />
           </IconButton>
@@ -609,8 +609,8 @@ export function EditorClient() {
         </div>
       </header>
 
-      <div className="grid min-h-0 grid-cols-[280px_1fr_340px]">
-        <aside className="min-h-0 overflow-y-auto border-r border-white/10 bg-[#171717]">
+      <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[280px_1fr_340px]">
+        <aside className="min-h-0 overflow-y-auto border-b border-white/10 bg-[#171717] lg:border-b-0 lg:border-r">
           <PanelSection title="Add blocks">
             <div className="grid grid-cols-2 gap-2">
               {tools.map((tool) => {
@@ -681,13 +681,13 @@ export function EditorClient() {
         </aside>
 
         <section className="min-h-0 overflow-auto bg-[#222]">
-          <div className="flex min-h-full flex-col items-center gap-4 p-8">
+          <div className="flex min-h-full flex-col items-center gap-4 p-4 sm:p-6 lg:p-8">
             {status && (
               <div className="w-full max-w-[1180px] rounded-sm border border-white/10 bg-[#171717] px-3 py-2 text-sm text-white/70">
                 {status}
               </div>
             )}
-            <div className="flex w-full max-w-[1180px] items-center justify-between gap-4 text-xs text-white/45">
+            <div className="flex w-full max-w-[1180px] flex-wrap items-center justify-between gap-3 text-xs text-white/45">
               <span className="inline-flex items-center gap-2">
                 <Grid3X3 size={14} />
                 Snap grid 5px
@@ -734,7 +734,7 @@ export function EditorClient() {
           </div>
         </section>
 
-        <aside className="min-h-0 overflow-y-auto border-l border-white/10 bg-[#171717]">
+        <aside className="min-h-0 overflow-y-auto border-t border-white/10 bg-[#171717] lg:border-l lg:border-t-0">
           <PropertiesPanel
             activePage={activePage}
             canvas={canvas}
@@ -828,6 +828,11 @@ function PropertiesPanel({
               options={["paper", "silk", "grain", "none"]}
               value={activePage.texture ?? "paper"}
             />
+            <TextInput
+              label="Background image URL"
+              onChange={(value) => onUpdatePage({ backgroundImage: value || undefined })}
+              value={activePage.backgroundImage ?? ""}
+            />
             <UploadButton label="Set background image" onUpload={uploadForSelection} />
           </div>
         </PanelSection>
@@ -861,6 +866,7 @@ function PropertiesPanel({
     );
   }
 
+  const pageOptions = canvas.pages.map((page) => ({ label: page.name, value: page.id }));
   const currentRatio = getAspectRatioValue(element.aspectRatio);
   const updateWidth = (value: number) => {
     onUpdateElement(element.id, {
@@ -979,10 +985,18 @@ function PropertiesPanel({
           {["button"].includes(element.type) && (
             <TextInput label="Link" onChange={(value) => onUpdateElement(element.id, { href: value })} value={element.href ?? ""} />
           )}
+          {element.type === "button" && (
+            <SelectInput
+              label="Icon"
+              onChange={(value) => onUpdateElement(element.id, { icon: value || undefined })}
+              options={["", "arrow", "heart"]}
+              value={element.icon ?? ""}
+            />
+          )}
           {["image", "scratch", "youtube"].includes(element.type) && (
             <TextInput label="Source URL" onChange={(value) => onUpdateElement(element.id, { src: value })} value={element.src ?? ""} />
           )}
-          {["image", "scratch"].includes(element.type) && (
+          {["image", "scratch", "gallery"].includes(element.type) && (
             <SelectInput
               label="Image fit"
               onChange={(value) => onUpdateElement(element.id, { fit: value as CanvasElement["fit"] })}
@@ -1005,8 +1019,46 @@ function PropertiesPanel({
             </>
           )}
           {["image", "scratch", "gallery"].includes(element.type) && <UploadButton label="Upload / add image" onUpload={uploadForSelection} />}
+          {element.type === "gallery" && (
+            <TextareaInput
+              label="Gallery image URLs"
+              onChange={(value) =>
+                onUpdateElement(element.id, {
+                  items: value
+                    .split("\n")
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+                })
+              }
+              value={(element.items ?? []).join("\n")}
+            />
+          )}
           {element.type === "password" && (
-            <TextInput label="Password" onChange={(value) => onUpdateElement(element.id, { password: value })} value={element.password ?? "143"} />
+            <>
+              <TextInput label="Password" onChange={(value) => onUpdateElement(element.id, { password: value })} value={element.password ?? "143"} />
+              <PageSelectInput
+                label="Unlock page"
+                onChange={(value) => onUpdateElement(element.id, { acceptedPageId: value || undefined })}
+                options={pageOptions}
+                value={element.acceptedPageId ?? ""}
+              />
+            </>
+          )}
+          {element.type === "prompt" && (
+            <div className="grid grid-cols-2 gap-2">
+              <PageSelectInput
+                label="Yes page"
+                onChange={(value) => onUpdateElement(element.id, { acceptedPageId: value || undefined })}
+                options={pageOptions}
+                value={element.acceptedPageId ?? ""}
+              />
+              <PageSelectInput
+                label="No page"
+                onChange={(value) => onUpdateElement(element.id, { declinedPageId: value || undefined })}
+                options={pageOptions}
+                value={element.declinedPageId ?? ""}
+              />
+            </div>
           )}
           {element.type === "countdown" && (
             <TextInput label="Date ISO" onChange={(value) => onUpdateElement(element.id, { date: value })} value={element.date ?? ""} />
@@ -1018,7 +1070,15 @@ function PropertiesPanel({
             <SelectInput label="Shape" onChange={(value) => onUpdateElement(element.id, { shape: value as CanvasElement["shape"] })} options={SHAPE_OPTIONS} value={element.shape ?? "rect"} />
           )}
           {element.type === "sticker" && (
-            <SelectInput label="Sticker" onChange={(value) => onUpdateElement(element.id, { sticker: value as CanvasElement["sticker"] })} options={STICKER_OPTIONS} value={element.sticker ?? "flower"} />
+            <>
+              <SelectInput label="Sticker" onChange={(value) => onUpdateElement(element.id, { sticker: value as CanvasElement["sticker"] })} options={STICKER_OPTIONS} value={element.sticker ?? "flower"} />
+              <SelectInput
+                label="Animation"
+                onChange={(value) => onUpdateElement(element.id, { effect: value as CanvasElement["effect"] })}
+                options={["none", "float", "pulse", "drift"]}
+                value={element.effect ?? "none"}
+              />
+            </>
           )}
         </div>
       </PanelSection>
@@ -1029,7 +1089,9 @@ function PropertiesPanel({
             <>
               <SelectInput label="Font" onChange={(value) => onUpdateElement(element.id, { fontFamily: value })} options={FONT_OPTIONS} value={element.fontFamily ?? "Geist"} />
               <NumberInput label="Font size" onChange={(value) => onUpdateElement(element.id, { fontSize: value })} value={element.fontSize ?? 16} />
+              <NumberInput label="Font weight" max={900} min={100} onChange={(value) => onUpdateElement(element.id, { fontWeight: value })} step={50} value={element.fontWeight ?? 500} />
               <NumberInput label="Line height" onChange={(value) => onUpdateElement(element.id, { lineHeight: value })} step={0.05} value={element.lineHeight ?? 1.1} />
+              <NumberInput label="Letter spacing" onChange={(value) => onUpdateElement(element.id, { letterSpacing: value })} step={0.1} value={element.letterSpacing ?? 0} />
               <SelectInput label="Align" onChange={(value) => onUpdateElement(element.id, { align: value as CanvasElement["align"] })} options={["left", "center", "right"]} value={element.align ?? "center"} />
             </>
           )}
@@ -1109,6 +1171,36 @@ function SelectInput({
         {options.map((option) => (
           <option key={option} value={option}>
             {option}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function PageSelectInput({
+  label,
+  onChange,
+  options,
+  value,
+}: {
+  label: string;
+  onChange: (value: string) => void;
+  options: { label: string; value: string }[];
+  value: string;
+}) {
+  return (
+    <label className="grid gap-1 text-xs text-white/55">
+      {label}
+      <select
+        className="h-9 rounded-sm border border-white/10 bg-[#242424] px-2 text-sm text-white outline-none"
+        onChange={(event) => onChange(event.target.value)}
+        value={value}
+      >
+        <option value="">None</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
           </option>
         ))}
       </select>

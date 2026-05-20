@@ -20,9 +20,18 @@ export function GalleryClient() {
     () => (params.get("plan") === "paid" ? "paid" : null),
     [params],
   );
-  const [plan, setPlan] = useState<Plan>(() => planFromUrl ?? getStoredPlan());
+  const [plan, setPlan] = useState<Plan>(() => planFromUrl ?? "paid");
 
   useEffect(() => {
+    const storedPlan = planFromUrl ?? getStoredPlan();
+    if (storedPlan !== plan) {
+      window.requestAnimationFrame(() => {
+        setPlan(storedPlan);
+        setStoredPlan(storedPlan);
+      });
+      return;
+    }
+
     if (!planFromUrl || planFromUrl === plan) {
       setStoredPlan(plan);
       return;
@@ -48,7 +57,7 @@ export function GalleryClient() {
             <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[var(--rose)]">
               Template gallery
             </p>
-            <h1 className="mt-4 text-5xl font-semibold tracking-normal">Choose a sharp start.</h1>
+            <h1 className="mt-4 text-4xl font-semibold tracking-normal sm:text-5xl">Choose a sharp start.</h1>
             <p className="mt-4 max-w-2xl leading-7 text-muted">
               Local creative testing is fully unlocked right now: every template opens in the
               upgraded canvas editor with drag, layers, reveals, uploads, and publishing.
@@ -74,11 +83,11 @@ export function GalleryClient() {
             const preview = createWebsiteFromTemplate(template.id, template.free ? "free" : plan);
 
             return (
-              <article className="glass-panel overflow-hidden rounded-md" key={template.id}>
-                <div className="p-3">
+              <article className="group overflow-hidden rounded-md border border-line bg-white/78 shadow-[0_22px_70px_rgba(20,20,20,0.08)] backdrop-blur transition hover:-translate-y-1 hover:shadow-[0_28px_90px_rgba(20,20,20,0.14)]" key={template.id}>
+                <div className="flex justify-center bg-[radial-gradient(circle_at_20%_0%,rgba(168,63,82,0.12),transparent_32%),linear-gradient(180deg,#f8f3eb,#e8ddd2)] p-5">
                   <SitePreview site={preview} compact />
                 </div>
-                <div className="border-t border-line p-5">
+                <div className="border-t border-line bg-white/72 p-5">
                   <div className="mb-3 flex items-center justify-between gap-4">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">

@@ -10,16 +10,16 @@ export function SitePreview({ site, compact = false }: Props) {
   if (site.canvas) {
     if (compact) {
       return (
-        <div className="h-[472px] w-[242px] overflow-hidden rounded-md">
+        <div className="h-[472px] w-[242px] overflow-hidden rounded-md bg-white shadow-[0_24px_60px_rgba(20,20,20,0.18)]">
           <div className="origin-top-left scale-[0.62]">
-            <CanvasRenderer site={site} />
+            <CanvasRenderer device="mobile" fitToViewport={false} site={site} />
           </div>
         </div>
       );
     }
 
     return (
-      <div className="rounded-md">
+      <div className="grid min-h-screen place-items-center overflow-hidden px-3 py-4 sm:px-6">
         <CanvasRenderer site={site} />
       </div>
     );

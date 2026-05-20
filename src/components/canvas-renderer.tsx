@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowRight,
   Check,
   Heart,
   LockKeyhole,
@@ -53,6 +54,7 @@ type Props = {
   className?: string;
   showChrome?: boolean;
   device?: CanvasDevice | "auto";
+  fitToViewport?: boolean;
 };
 
 const keypad = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
@@ -120,21 +122,24 @@ export function CanvasRenderer({
   className = "",
   showChrome = false,
   device = "auto",
+  fitToViewport = !editable,
 }: Props) {
   const [runtimePageId, setRuntimePageId] = useState(canvas?.activePageId);
-  const [autoDevice, setAutoDevice] = useState<CanvasDevice>(() =>
-    typeof window === "undefined" ? "mobile" : getCanvasDeviceForWidth(window.innerWidth),
-  );
+  const [autoDevice, setAutoDevice] = useState<CanvasDevice>("mobile");
   const [interaction, setInteraction] = useState<Interaction>(null);
   const [unlocked, setUnlocked] = useState(!canvas?.settings.passwordEnabled || editable);
   const [code, setCode] = useState("");
   const [confettiKey, setConfettiKey] = useState(0);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [galleryIndex, setGalleryIndex] = useState<Record<string, number>>({});
+  const [elementCodes, setElementCodes] = useState<Record<string, string>>({});
+  const [elementCodeErrors, setElementCodeErrors] = useState<Record<string, boolean>>({});
+  const [lockError, setLockError] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  const shellRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const elementCodesRef = useRef<Record<string, string>>({});
 
   useEffect(() => {
     if (device !== "auto") {
@@ -157,6 +162,34 @@ export function CanvasRenderer({
     const frame = window.requestAnimationFrame(() => setRuntimePageId(canvas?.activePageId));
     return () => window.cancelAnimationFrame(frame);
   }, [canvas?.activePageId]);
+
+  useEffect(() => {
+    if (!fitToViewport) {
+      return;
+    }
+
+    const node = shellRef.current;
+    if (!node) {
+      return;
+    }
+
+    const measuredNode = node;
+    let frame = 0;
+    function syncWidth() {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => setAvailableWidth(measuredNode.clientWidth));
+    }
+
+    syncWidth();
+    const observer = new ResizeObserver(syncWidth);
+    observer.observe(measuredNode);
+    window.addEventListener("resize", syncWidth);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", syncWidth);
+    };
+  }, [fitToViewport]);
 
   const basePage =
     page ??
@@ -244,6 +277,12 @@ export function CanvasRenderer({
     return null;
   }
 
+  const currentCanvas = canvas;
+  const stageScale =
+    fitToViewport && availableWidth
+      ? Math.min(1, Math.max(0.2, (availableWidth - 24) / resolvedPage.width))
+      : 1;
+
   function triggerConfetti() {
     setConfettiKey((key) => key + 1);
   }
@@ -262,14 +301,39 @@ export function CanvasRenderer({
     triggerConfetti();
   }
 
-  function tryCode(nextCode: string, element?: CanvasElement) {
+  function navigateNextPage() {
+    const currentIndex = currentCanvas.pages.findIndex((pageItem) => pageItem.id === basePage?.id);
+    const nextPage = currentCanvas.pages[currentIndex + 1] ?? currentCanvas.pages[0];
+    navigate(nextPage?.id);
+  }
+
+  function isCorrectCode(nextCode: string, element?: CanvasElement) {
     const expected = element?.password ?? canvas?.settings.password ?? "143";
-    if (nextCode.endsWith(expected)) {
+    return nextCode === expected;
+  }
+
+  function submitElementCode(element: CanvasElement) {
+    const nextCode = elementCodes[element.id] ?? "";
+    if (isCorrectCode(nextCode, element)) {
       setUnlocked(true);
-      setCode("");
+      setElementCodes((state) => ({ ...state, [element.id]: "" }));
+      setElementCodeErrors((state) => ({ ...state, [element.id]: false }));
       navigate(element?.acceptedPageId);
     } else {
-      setCode(nextCode.slice(-6));
+      setElementCodeErrors((state) => ({ ...state, [element.id]: true }));
+    }
+  }
+
+  function submitLockCode() {
+    if (isCorrectCode(code)) {
+      setUnlocked(true);
+      setLockError(false);
+      setCode("");
+      if (currentCanvas.settings.confettiOnUnlock) {
+        triggerConfetti();
+      }
+    } else {
+      setLockError(true);
     }
   }
 
@@ -299,7 +363,7 @@ export function CanvasRenderer({
   }
 
   return (
-    <div className={`canvas-renderer ${className}`}>
+    <div className={`canvas-renderer w-full ${className}`} ref={shellRef}>
       {showChrome && (
         <div className="mb-3 flex items-center justify-between text-xs text-muted">
           <span>{resolvedPage.name}</span>
@@ -307,15 +371,24 @@ export function CanvasRenderer({
         </div>
       )}
       <div
-        className="canvas-stage relative mx-auto overflow-hidden rounded-[26px] border border-black/10 bg-white shadow-[0_28px_80px_rgba(20,20,20,0.18)]"
-        onPointerDown={() => editable && onSelect?.(null)}
-        ref={canvasRef}
+        className="relative mx-auto"
         style={{
-          width: resolvedPage.width,
-          height: resolvedPage.height,
-          background: resolvedPage.background,
+          width: resolvedPage.width * stageScale,
+          height: resolvedPage.height * stageScale,
         }}
       >
+        <div
+          className="canvas-stage absolute left-0 top-0 overflow-hidden rounded-[26px] border border-black/10 bg-white shadow-[0_28px_80px_rgba(20,20,20,0.18)]"
+          onPointerDown={() => editable && onSelect?.(null)}
+          ref={canvasRef}
+          style={{
+            width: resolvedPage.width,
+            height: resolvedPage.height,
+            background: resolvedPage.background,
+            transform: `scale(${stageScale})`,
+            transformOrigin: "top left",
+          }}
+        >
         <Texture texture={resolvedPage.texture} />
         {resolvedPage.backgroundImage && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -360,6 +433,9 @@ export function CanvasRenderer({
                   if (action === "confetti") {
                     triggerConfetti();
                   }
+                  if (action === "next") {
+                    navigateNextPage();
+                  }
                   if (action === "reveal") {
                     setRevealed((state) => ({ ...state, [elementItem.id]: true }));
                     triggerConfetti();
@@ -371,15 +447,28 @@ export function CanvasRenderer({
                     navigate(elementItem.declinedPageId);
                   }
                 }}
-                revealed={Boolean(revealed[elementItem.id])}
-                tryCode={(digit) => {
-                  const nextCode = `${elementCodesRef.current[elementItem.id] ?? ""}${digit}`.slice(-6);
-                  elementCodesRef.current = {
-                    ...elementCodesRef.current,
-                    [elementItem.id]: nextCode,
-                  };
-                  tryCode(nextCode, elementItem);
+                onPasswordBackspace={() => {
+                  setElementCodeErrors((state) => ({ ...state, [elementItem.id]: false }));
+                  setElementCodes((state) => ({
+                    ...state,
+                    [elementItem.id]: (state[elementItem.id] ?? "").slice(0, -1),
+                  }));
                 }}
+                onPasswordClear={() => {
+                  setElementCodeErrors((state) => ({ ...state, [elementItem.id]: false }));
+                  setElementCodes((state) => ({ ...state, [elementItem.id]: "" }));
+                }}
+                onPasswordDigit={(digit) => {
+                  setElementCodeErrors((state) => ({ ...state, [elementItem.id]: false }));
+                  setElementCodes((state) => ({
+                    ...state,
+                    [elementItem.id]: `${state[elementItem.id] ?? ""}${digit}`.slice(-8),
+                  }));
+                }}
+                onPasswordSubmit={() => submitElementCode(elementItem)}
+                passwordCode={elementCodes[elementItem.id] ?? ""}
+                passwordError={Boolean(elementCodeErrors[elementItem.id])}
+                revealed={Boolean(revealed[elementItem.id])}
               />
               {editable && selected && (
                 <>
@@ -420,11 +509,24 @@ export function CanvasRenderer({
         {!unlocked && !editable && (
           <LockOverlay
             code={code}
+            error={lockError}
+            onBackspace={() => {
+              setLockError(false);
+              setCode((value) => value.slice(0, -1));
+            }}
+            onClear={() => {
+              setLockError(false);
+              setCode("");
+            }}
+            onDigit={(digit) => {
+              setLockError(false);
+              setCode((value) => `${value}${digit}`.slice(-8));
+            }}
+            onSubmit={submitLockCode}
             settings={canvas.settings}
-            tryCode={(value) => tryCode(value)}
-            updateCode={setCode}
           />
         )}
+        </div>
       </div>
     </div>
   );
@@ -444,18 +546,28 @@ type ElementViewProps = {
   galleryIndex: number;
   revealed: boolean;
   onGallery: (index: number) => void;
-  onInteract: (action: "accept" | "decline" | "confetti" | "reveal") => void;
-  tryCode: (digit: string) => void;
+  onInteract: (action: "accept" | "decline" | "confetti" | "next" | "reveal") => void;
+  onPasswordBackspace: () => void;
+  onPasswordClear: () => void;
+  onPasswordDigit: (digit: string) => void;
+  onPasswordSubmit: () => void;
+  passwordCode: string;
+  passwordError: boolean;
 };
 
 function ElementView({
   editable,
   element,
   galleryIndex,
+  onPasswordBackspace,
+  onPasswordClear,
+  onPasswordDigit,
+  onPasswordSubmit,
   onGallery,
   onInteract,
+  passwordCode,
+  passwordError,
   revealed,
-  tryCode,
 }: ElementViewProps) {
   const baseStyle = {
     color: element.color,
@@ -496,15 +608,28 @@ function ElementView({
             event.preventDefault();
             return;
           }
+          if (element.href === "#next") {
+            event.preventDefault();
+            onInteract("next");
+            return;
+          }
           if (!element.href || element.href.startsWith("#")) {
             event.preventDefault();
             onInteract("confetti");
           }
         }}
-        style={baseStyle}
+        style={{
+          ...baseStyle,
+          fontFamily: element.fontFamily,
+          fontSize: element.fontSize,
+          fontWeight: element.fontWeight,
+          letterSpacing: element.letterSpacing,
+          lineHeight: element.lineHeight,
+        }}
       >
         {element.text}
-        {element.icon === "arrow" && <span aria-hidden>-&gt;</span>}
+        {element.icon === "arrow" && <ArrowRight aria-hidden size={15} />}
+        {element.icon === "heart" && <Heart aria-hidden size={15} />}
       </a>
     );
   }
@@ -562,33 +687,30 @@ function ElementView({
         style={baseStyle}
       >
         <Music2 size={18} />
-        <span>{element.text}</span>
+        {editable ? (
+          <span>{element.text}</span>
+        ) : (
+          <audio className="min-w-0 flex-1" controls src={element.audioUrl} />
+        )}
       </div>
     );
   }
 
   if (element.type === "password") {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center border p-3 text-center shadow-sm backdrop-blur" style={baseStyle}>
-        <LockKeyhole size={24} />
-        <p className="mt-2 text-sm font-semibold">{element.text}</p>
-        <div className="mt-3 grid grid-cols-3 gap-1">
-          {keypad.slice(0, 9).map((digit) => (
-            <button
-              className="grid size-9 place-items-center rounded-sm bg-white/70 text-xs shadow-sm"
-              key={digit}
-              onClick={(event) => {
-                event.stopPropagation();
-                if (!editable) {
-                  tryCode(digit);
-                }
-              }}
-              type="button"
-            >
-              {digit}
-            </button>
-          ))}
-        </div>
+      <div className="h-full w-full overflow-hidden border shadow-sm backdrop-blur" style={baseStyle}>
+        <PasswordPad
+          code={passwordCode}
+          compact
+          disabled={editable}
+          error={passwordError}
+          onBackspace={onPasswordBackspace}
+          onClear={onPasswordClear}
+          onDigit={onPasswordDigit}
+          onSubmit={onPasswordSubmit}
+          subtitle={element.subtext}
+          title={element.text ?? "Enter code"}
+        />
       </div>
     );
   }
@@ -672,7 +794,12 @@ function ElementView({
     return (
       <div className="relative h-full w-full overflow-hidden border shadow-sm" style={baseStyle}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt="" className="h-full w-full object-cover" src={items[current]} />
+        <img
+          alt=""
+          className="h-full w-full"
+          src={items[current]}
+          style={{ objectFit: element.fit ?? "cover" }}
+        />
         <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1">
           {items.map((item, index) => (
             <button
@@ -731,7 +858,8 @@ function CountdownElement({ element }: { element: CanvasElement }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  const target = element.date ? new Date(element.date).getTime() : now;
+  const parsedTarget = element.date ? new Date(element.date).getTime() : now;
+  const target = Number.isFinite(parsedTarget) ? parsedTarget : now;
   const distance = Math.max(0, target - now);
   const days = Math.floor(distance / 86_400_000);
   const hours = Math.floor((distance / 3_600_000) % 24);
@@ -757,59 +885,151 @@ function CountdownElement({ element }: { element: CanvasElement }) {
 
 function LockOverlay({
   code,
+  error,
+  onBackspace,
+  onClear,
+  onDigit,
+  onSubmit,
   settings,
-  tryCode,
-  updateCode,
 }: {
   code: string;
+  error: boolean;
+  onBackspace: () => void;
+  onClear: () => void;
+  onDigit: (digit: string) => void;
+  onSubmit: () => void;
   settings: CanvasSite["settings"];
-  tryCode: (value: string) => void;
-  updateCode: (value: string) => void;
 }) {
   return (
-    <div className="absolute inset-0 z-[1000] grid place-items-center bg-[#fff6ec]/72 p-8 backdrop-blur-sm">
-      <div className="w-[230px] rounded-[24px] border border-[#7c1f31]/10 bg-white/46 p-5 text-center shadow-[0_22px_70px_rgba(124,31,49,0.22)]">
-        <LockKeyhole className="mx-auto text-[#7c1f31]" size={28} />
-        <h2 className="mt-3 font-serif text-2xl font-semibold text-[#7c1f31]">{settings.lockTitle}</h2>
-        <p className="mt-1 text-xs text-[#846765]">{settings.lockSubtitle}</p>
-        <div className="mx-auto mt-4 flex h-9 w-32 items-center justify-center rounded-sm bg-white/70 font-mono tracking-[0.35em] text-[#7c1f31]">
-          {code.replace(/./g, "•")}
-        </div>
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          {keypad.slice(0, 9).map((digit) => (
-            <button
-              className="grid h-10 place-items-center rounded-sm border border-[#7c1f31]/10 bg-white/65 text-sm text-[#7c1f31]"
-              key={digit}
-              onClick={() => {
-                const next = `${code}${digit}`;
-                updateCode(next);
-                tryCode(next);
-              }}
-              type="button"
-            >
-              {digit}
-            </button>
-          ))}
+    <div className="absolute inset-0 z-[1000] grid place-items-center bg-[#fff6ec]/76 p-4 backdrop-blur-md sm:p-8">
+      <PasswordPad
+        code={code}
+        error={error}
+        onBackspace={onBackspace}
+        onClear={onClear}
+        onDigit={onDigit}
+        onSubmit={onSubmit}
+        subtitle={settings.lockSubtitle}
+        title={settings.lockTitle}
+      />
+    </div>
+  );
+}
+
+function PasswordPad({
+  code,
+  compact = false,
+  disabled = false,
+  error,
+  onBackspace,
+  onClear,
+  onDigit,
+  onSubmit,
+  subtitle,
+  title,
+}: {
+  code: string;
+  compact?: boolean;
+  disabled?: boolean;
+  error: boolean;
+  onBackspace: () => void;
+  onClear: () => void;
+  onDigit: (digit: string) => void;
+  onSubmit: () => void;
+  subtitle?: string;
+  title: string;
+}) {
+  const dots = Array.from({ length: Math.max(4, Math.min(8, Math.max(code.length, 4))) });
+
+  return (
+    <div
+      className={`mx-auto flex w-full max-w-[300px] flex-col items-center justify-center text-center text-[#7c1f31] ${
+        compact
+          ? "h-full p-3"
+          : "rounded-[26px] border border-[#7c1f31]/10 bg-white/58 p-5 shadow-[0_22px_70px_rgba(124,31,49,0.22)]"
+      } ${error ? "canvas-shake" : ""}`}
+    >
+      <LockKeyhole size={compact ? 20 : 30} />
+      <p className={`${compact ? "mt-2 text-sm" : "mt-3 font-serif text-2xl"} font-semibold leading-tight`}>
+        {title}
+      </p>
+      {subtitle && <p className="mt-1 text-[11px] leading-4 text-[#846765]">{subtitle}</p>}
+      <div
+        aria-label="Entered password"
+        className={`mt-3 flex items-center justify-center gap-2 rounded-sm border px-3 ${
+          error ? "border-[#a83f52]/40 bg-[#a83f52]/10" : "border-[#7c1f31]/10 bg-white/70"
+        } ${compact ? "h-8 w-32" : "h-10 w-40"}`}
+      >
+        {dots.map((_, index) => (
+          <span
+            className={`block rounded-full ${index < code.length ? "bg-[#7c1f31]" : "bg-[#7c1f31]/16"} ${
+              compact ? "size-1.5" : "size-2"
+            }`}
+            key={index}
+          />
+        ))}
+      </div>
+      {error && <p className="mt-2 text-[11px] font-semibold text-[#a83f52]">Wrong code. Try again.</p>}
+      <div className={`mt-3 grid w-full grid-cols-3 ${compact ? "gap-1" : "gap-2"}`}>
+        {keypad.slice(0, 9).map((digit) => (
           <button
-            className="col-start-2 grid h-10 place-items-center rounded-sm border border-[#7c1f31]/10 bg-white/65 text-sm text-[#7c1f31]"
-            onClick={() => {
-              const next = `${code}0`;
-              updateCode(next);
-              tryCode(next);
+            className={`${compact ? "h-8" : "h-11"} rounded-sm border border-[#7c1f31]/10 bg-white/70 text-sm font-semibold text-[#7c1f31] shadow-sm transition hover:bg-white disabled:pointer-events-none disabled:opacity-70`}
+            disabled={disabled}
+            key={digit}
+            onClick={(event) => {
+              event.stopPropagation();
+              onDigit(digit);
             }}
             type="button"
           >
-            0
+            {digit}
           </button>
-          <button
-            className="grid h-10 place-items-center rounded-sm border border-[#7c1f31]/10 bg-white/65 text-sm text-[#7c1f31]"
-            onClick={() => updateCode(code.slice(0, -1))}
-            type="button"
-          >
-            x
-          </button>
-        </div>
+        ))}
+        <button
+          className={`${compact ? "h-8 text-[11px]" : "h-11 text-xs"} rounded-sm border border-[#7c1f31]/10 bg-white/55 font-semibold text-[#7c1f31] shadow-sm transition hover:bg-white disabled:pointer-events-none disabled:opacity-70`}
+          disabled={disabled}
+          onClick={(event) => {
+            event.stopPropagation();
+            onClear();
+          }}
+          type="button"
+        >
+          Clear
+        </button>
+        <button
+          className={`${compact ? "h-8" : "h-11"} rounded-sm border border-[#7c1f31]/10 bg-white/70 text-sm font-semibold text-[#7c1f31] shadow-sm transition hover:bg-white disabled:pointer-events-none disabled:opacity-70`}
+          disabled={disabled}
+          onClick={(event) => {
+            event.stopPropagation();
+            onDigit("0");
+          }}
+          type="button"
+        >
+          0
+        </button>
+        <button
+          className={`${compact ? "h-8 text-[11px]" : "h-11 text-xs"} rounded-sm border border-[#7c1f31]/10 bg-white/55 font-semibold text-[#7c1f31] shadow-sm transition hover:bg-white disabled:pointer-events-none disabled:opacity-70`}
+          disabled={disabled}
+          onClick={(event) => {
+            event.stopPropagation();
+            onBackspace();
+          }}
+          type="button"
+        >
+          Del
+        </button>
       </div>
+      <button
+        className={`${compact ? "mt-2 h-8 text-xs" : "mt-3 h-11 text-sm"} w-full rounded-sm bg-[#7c1f31] px-4 font-semibold text-white shadow-sm transition hover:bg-[#641726] disabled:pointer-events-none disabled:opacity-70`}
+        disabled={disabled || !code}
+        onClick={(event) => {
+          event.stopPropagation();
+          onSubmit();
+        }}
+        type="button"
+      >
+        Unlock
+      </button>
     </div>
   );
 }
