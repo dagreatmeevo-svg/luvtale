@@ -16,6 +16,7 @@ import {
   Download,
   Eye,
   GalleryHorizontal,
+  GripVertical,
   Grid3X3,
   Heart,
   Image as ImageIcon,
@@ -165,6 +166,7 @@ export function EditorClient() {
   const [shareCopied, setShareCopied] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
+  const [draggingPageId, setDraggingPageId] = useState<string | null>(null);
   const keyboardStateRef = useRef<{
     activePage: CanvasPage | null;
     selectedElement: CanvasElement | null;
@@ -479,6 +481,32 @@ export function EditorClient() {
     setSelectedId(null);
   }
 
+  function reorderPage(sourcePageId: string, targetPageId: string) {
+    if (sourcePageId === targetPageId) {
+      return;
+    }
+
+    updateCanvas((currentCanvas) => {
+      const sourceIndex = currentCanvas.pages.findIndex((page) => page.id === sourcePageId);
+      const targetIndex = currentCanvas.pages.findIndex((page) => page.id === targetPageId);
+
+      if (sourceIndex < 0 || targetIndex < 0) {
+        return currentCanvas;
+      }
+
+      const pages = [...currentCanvas.pages];
+      const [movedPage] = pages.splice(sourceIndex, 1);
+      pages.splice(targetIndex, 0, movedPage);
+
+      return {
+        ...currentCanvas,
+        pages,
+        activePageId: currentCanvas.activePageId,
+      };
+    });
+    setDraggingPageId(null);
+  }
+
   function updateCanvasSettings(patch: Partial<CanvasSite["settings"]>) {
     updateCanvas((currentCanvas) => ({
       ...currentCanvas,
@@ -519,6 +547,18 @@ export function EditorClient() {
     if (selectedElement?.type === "image" || selectedElement?.type === "scratch") {
       updateElement(selectedElement.id, { src: imageUrl });
       setStatus("Media applied to selected image.");
+      return;
+    }
+
+    if (selectedElement?.type === "sticker") {
+      updateElement(selectedElement.id, {
+        src: imageUrl,
+        fit: "contain",
+        imageScale: 1,
+        objectPositionX: 50,
+        objectPositionY: 50,
+      });
+      setStatus("Custom sticker applied.");
       return;
     }
 
@@ -770,7 +810,7 @@ export function EditorClient() {
               </div>
               {!mediaAssets.length && (
                 <p className="rounded-sm border border-white/10 bg-white/[0.04] p-3 text-xs leading-5 text-white/52">
-                  Upload images once, then reuse them across pages, galleries, scratch cards, and backgrounds.
+                  Upload images or transparent PNG stickers once, then reuse them across pages, galleries, scratch cards, stickers, and backgrounds.
                 </p>
               )}
             </div>
@@ -786,19 +826,43 @@ export function EditorClient() {
           >
             <div className="grid gap-2">
               {canvas.pages.map((page, index) => (
-                <button
-                  className={`flex items-center justify-between rounded-sm border px-3 py-2 text-left text-sm ${
-                    page.id === activePage.id
+                <div
+                  className={`grid grid-cols-[28px_1fr_auto] items-center rounded-sm border text-left text-sm transition ${
+                    page.id === baseActivePage?.id
                       ? "border-[#f5f2ec]/40 bg-[#f5f2ec] text-[#141414]"
-                      : "border-white/10 bg-white/[0.04] text-white/75"
+                      : draggingPageId === page.id
+                        ? "border-[#bd8b45]/50 bg-[#bd8b45]/12 text-white"
+                        : "border-white/10 bg-white/[0.04] text-white/75"
                   }`}
+                  draggable
                   key={page.id}
-                  onClick={() => setActivePage(page.id)}
-                  type="button"
+                  onDragEnd={() => setDraggingPageId(null)}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDragStart={(event) => {
+                    setDraggingPageId(page.id);
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", page.id);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const sourcePageId = event.dataTransfer.getData("text/plain") || draggingPageId;
+                    if (sourcePageId) {
+                      reorderPage(sourcePageId, page.id);
+                    }
+                  }}
                 >
-                  <span>{page.name}</span>
-                  <span className="font-mono text-xs opacity-60">{index + 1}</span>
-                </button>
+                  <span className="grid h-full cursor-grab place-items-center border-r border-current/10 px-2 active:cursor-grabbing">
+                    <GripVertical size={14} />
+                  </span>
+                  <button
+                    className="min-w-0 px-3 py-2 text-left"
+                    onClick={() => setActivePage(page.id)}
+                    type="button"
+                  >
+                    <span className="block truncate">{page.name}</span>
+                  </button>
+                  <span className="px-3 font-mono text-xs opacity-60">{index + 1}</span>
+                </div>
               ))}
             </div>
           </PanelSection>
@@ -1256,18 +1320,22 @@ function PropertiesPanel({
               value={element.icon ?? ""}
             />
           )}
-          {["image", "scratch", "youtube"].includes(element.type) && (
-            <TextInput label="Source URL" onChange={(value) => onUpdateElement(element.id, { src: value })} value={element.src ?? ""} />
+          {["image", "scratch", "youtube", "sticker"].includes(element.type) && (
+            <TextInput
+              label={element.type === "sticker" ? "Custom sticker URL" : "Source URL"}
+              onChange={(value) => onUpdateElement(element.id, { src: value })}
+              value={element.src ?? ""}
+            />
           )}
-          {["image", "scratch", "gallery"].includes(element.type) && (
+          {["image", "scratch", "gallery", "sticker"].includes(element.type) && (
             <SelectInput
               label="Image fit"
               onChange={(value) => onUpdateElement(element.id, { fit: value as CanvasElement["fit"] })}
               options={["cover", "contain"]}
-              value={element.fit ?? "cover"}
+              value={element.fit ?? (element.type === "sticker" ? "contain" : "cover")}
             />
           )}
-          {["image", "scratch", "gallery"].includes(element.type) && (
+          {["image", "scratch", "gallery", "sticker"].includes(element.type) && (
             <div className="grid gap-3 rounded-sm border border-white/10 bg-white/[0.035] p-3">
               <div className="grid grid-cols-3 gap-2">
                 {[
@@ -1352,13 +1420,14 @@ function PropertiesPanel({
             </>
           )}
           {["image", "scratch", "gallery"].includes(element.type) && <UploadButton label="Upload / add image" onUpload={uploadForSelection} />}
-          {["image", "scratch"].includes(element.type) && element.src && (
+          {element.type === "sticker" && <UploadButton label="Upload custom sticker" onUpload={uploadForSelection} />}
+          {["image", "scratch", "sticker"].includes(element.type) && element.src && (
             <button
               className="h-9 rounded-sm border border-white/10 bg-white/[0.06] px-3 text-xs text-white/70"
               onClick={() => onUpdateElement(element.id, { src: "" })}
               type="button"
             >
-              Remove image
+              {element.type === "sticker" ? "Remove custom sticker" : "Remove image"}
             </button>
           )}
           {element.type === "gallery" && Boolean(element.items?.length) && (

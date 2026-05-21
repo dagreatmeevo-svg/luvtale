@@ -687,6 +687,26 @@ function ElementView({
   }
 
   if (element.type === "sticker") {
+    if (element.src) {
+      return (
+        <div
+          className={`grid h-full w-full place-items-center overflow-hidden canvas-effect-${element.effect ?? "none"}`}
+          style={{ borderRadius: element.radius }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt=""
+            className="h-full w-full"
+            src={element.src}
+            style={{
+              ...mediaStyle({ ...element, fit: element.fit ?? "contain" }),
+              filter: "drop-shadow(0 12px 18px rgba(20, 20, 20, 0.16))",
+            }}
+          />
+        </div>
+      );
+    }
+
     return (
       <div
         className={`grid h-full w-full place-items-center canvas-effect-${element.effect ?? "none"} canvas-sticker-${element.sticker ?? "flower"}`}
@@ -781,35 +801,13 @@ function ElementView({
 
   if (element.type === "scratch") {
     return (
-      <button
-        className="relative h-full w-full overflow-hidden border bg-white p-3 text-center shadow-sm"
-        onClick={(event) => {
-          event.stopPropagation();
-          if (!editable) {
-            onInteract("reveal");
-          }
-        }}
-        style={baseStyle}
-        type="button"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          alt=""
-          className="absolute inset-0 h-full w-full"
-          src={element.src}
-          style={mediaStyle(element)}
-        />
-        <div
-          className={`absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,#ded4cf,#f3eee9)] font-serif text-xl italic text-white transition-all duration-500 ${
-            revealed ? "translate-x-full opacity-0" : ""
-          }`}
-        >
-          {element.text}
-        </div>
-        <span className="relative z-10 rounded-sm bg-white/80 px-2 py-1 text-xs">
-          {revealed ? element.revealText : ""}
-        </span>
-      </button>
+      <ScratchElement
+        baseStyle={baseStyle}
+        editable={editable}
+        element={element}
+        onReveal={() => onInteract("reveal")}
+        revealed={revealed}
+      />
     );
   }
 
@@ -908,6 +906,169 @@ function CountdownElement({ element }: { element: CanvasElement }) {
       <p className="mt-2 font-mono text-2xl font-semibold">
         {days}d {hours}h {minutes}m
       </p>
+    </div>
+  );
+}
+
+function ScratchElement({
+  baseStyle,
+  editable,
+  element,
+  onReveal,
+  revealed,
+}: {
+  baseStyle: React.CSSProperties;
+  editable: boolean;
+  element: CanvasElement;
+  onReveal: () => void;
+  revealed: boolean;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const revealedRef = useRef(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      return;
+    }
+
+    const width = Math.max(1, Math.round(element.width));
+    const height = Math.max(1, Math.round(element.height));
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+
+    const context = canvas.getContext("2d");
+    if (!context) {
+      return;
+    }
+
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const gradient = context.createLinearGradient(0, 0, width, height);
+    gradient.addColorStop(0, "#c9c2bf");
+    gradient.addColorStop(0.45, "#ede4df");
+    gradient.addColorStop(1, "#b4aaa7");
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, width, height);
+    context.globalCompositeOperation = "source-over";
+    context.fillStyle = "rgba(255,255,255,0.42)";
+    for (let x = -height; x < width + height; x += 22) {
+      context.beginPath();
+      context.moveTo(x, 0);
+      context.lineTo(x + height, height);
+      context.lineWidth = 8;
+      context.strokeStyle = "rgba(255,255,255,0.18)";
+      context.stroke();
+    }
+    context.fillStyle = "#7c6f6d";
+    context.font = `${Math.max(14, Math.min(24, element.fontSize ?? 20))}px Georgia, serif`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(element.text ?? "Scratch me", width / 2, height / 2);
+    context.globalCompositeOperation = "destination-out";
+    setProgress(0);
+    revealedRef.current = false;
+  }, [element.height, element.id, element.text, element.width, element.fontSize]);
+
+  function pointFromEvent(event: React.PointerEvent<HTMLCanvasElement>) {
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      return null;
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * element.width,
+      y: ((event.clientY - rect.top) / rect.height) * element.height,
+    };
+  }
+
+  function scratchAt(event: React.PointerEvent<HTMLCanvasElement>) {
+    const canvas = canvasRef.current;
+    const point = pointFromEvent(event);
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context || !point) {
+      return;
+    }
+
+    context.globalCompositeOperation = "destination-out";
+    context.beginPath();
+    context.arc(point.x, point.y, Math.max(16, Math.min(element.width, element.height) * 0.08), 0, Math.PI * 2);
+    context.fill();
+    updateScratchProgress(canvas, context);
+  }
+
+  function updateScratchProgress(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let cleared = 0;
+    const sampleStep = 24;
+
+    for (let index = 3; index < pixels.length; index += sampleStep * 4) {
+      if (pixels[index] < 24) {
+        cleared += 1;
+      }
+    }
+
+    const total = Math.max(1, Math.floor(pixels.length / (sampleStep * 4)));
+    const nextProgress = cleared / total;
+    setProgress(nextProgress);
+
+    if (nextProgress > 0.42 && !revealedRef.current) {
+      revealedRef.current = true;
+      onReveal();
+    }
+  }
+
+  return (
+    <div className="relative h-full w-full overflow-hidden border bg-white text-center shadow-sm" style={baseStyle}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        alt=""
+        className="absolute inset-0 h-full w-full"
+        src={element.src}
+        style={mediaStyle(element)}
+      />
+      <div className={`absolute inset-0 grid place-items-center p-3 transition-opacity duration-300 ${revealed ? "opacity-100" : "opacity-0"}`}>
+        <span className="rounded-sm bg-white/86 px-3 py-2 text-xs font-semibold text-[#5f4640] shadow-sm">
+          {element.revealText}
+        </span>
+      </div>
+      {!revealed && (
+        <canvas
+          aria-label={element.text ?? "Scratch reveal"}
+          className={`absolute inset-0 h-full w-full ${editable ? "pointer-events-none" : "touch-none cursor-crosshair"}`}
+          onPointerDown={(event) => {
+            if (editable) {
+              return;
+            }
+            event.stopPropagation();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setDrawing(true);
+            scratchAt(event);
+          }}
+          onPointerMove={(event) => {
+            if (!drawing || editable) {
+              return;
+            }
+            event.stopPropagation();
+            scratchAt(event);
+          }}
+          onPointerUp={(event) => {
+            event.stopPropagation();
+            setDrawing(false);
+          }}
+          ref={canvasRef}
+        />
+      )}
+      {!editable && !revealed && (
+        <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-white/76 px-2 py-1 text-[10px] font-semibold text-[#6f625e] shadow-sm">
+          {Math.round(progress * 100)}%
+        </span>
+      )}
     </div>
   );
 }
