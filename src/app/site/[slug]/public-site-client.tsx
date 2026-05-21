@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ShareTools } from "@/components/share-tools";
 import { SitePreview } from "@/components/site-preview";
 import { findPublishedWebsite } from "@/lib/website-store";
 import type { WebsiteContent } from "@/lib/types";
@@ -9,6 +10,7 @@ import type { WebsiteContent } from "@/lib/types";
 export function PublicSiteClient({ slug }: { slug: string }) {
   const [site, setSite] = useState<WebsiteContent | null>(null);
   const [loading, setLoading] = useState(true);
+  const [origin] = useState(() => (typeof window === "undefined" ? "" : window.location.origin));
 
   useEffect(() => {
     findPublishedWebsite(slug)
@@ -49,8 +51,13 @@ export function PublicSiteClient({ slug }: { slug: string }) {
   return (
     <main className="bg-white">
       <SitePreview site={site} />
-      <footer className="border-t border-line bg-background px-6 py-5 text-center text-xs text-muted">
-        Built with <Link className="font-semibold text-foreground" href="/">Luvtale</Link>
+      <footer className="border-t border-line bg-background px-6 py-6">
+        <div className="mx-auto grid max-w-md gap-4">
+          <ShareTools label="Share this Luvtale" url={`${origin}/site/${site.slug}`} />
+          <p className="text-center text-xs text-muted">
+            Built with <Link className="font-semibold text-foreground" href="/">Luvtale</Link>
+          </p>
+        </div>
       </footer>
     </main>
   );

@@ -6,6 +6,15 @@ import { createClient, isSupabaseConfigured } from "./supabase/client";
 
 const SITE_KEY = "luvtale.websites";
 const PLAN_KEY = "luvtale.demoPlan";
+const MEDIA_KEY = "luvtale.mediaAssets";
+
+export type MediaAsset = {
+  id: string;
+  url: string;
+  name: string;
+  siteId?: string;
+  createdAt: string;
+};
 
 type WebsiteRow = {
   id: string;
@@ -31,6 +40,28 @@ function readLocalSites() {
 
 function writeLocalSites(sites: WebsiteContent[]) {
   window.localStorage.setItem(SITE_KEY, JSON.stringify(sites));
+}
+
+function readLocalMedia() {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  const raw = window.localStorage.getItem(MEDIA_KEY);
+  return raw ? (JSON.parse(raw) as MediaAsset[]) : [];
+}
+
+function writeLocalMedia(assets: MediaAsset[]) {
+  window.localStorage.setItem(MEDIA_KEY, JSON.stringify(assets.slice(0, 120)));
+}
+
+function rememberLocalMedia(asset: MediaAsset) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const existing = readLocalMedia().filter((item) => item.url !== asset.url);
+  writeLocalMedia([asset, ...existing]);
 }
 
 function uniqueLocalSlug(site: WebsiteContent, sites: WebsiteContent[]) {
@@ -83,6 +114,17 @@ export async function getCurrentUser() {
 
   const { data } = await supabase.auth.getUser();
   return data.user;
+}
+
+export async function getAuthState() {
+  const configured = isSupabaseConfigured();
+  const user = await getCurrentUser();
+
+  return {
+    configured,
+    user,
+    mode: configured && user ? "supabase" : "local",
+  };
 }
 
 export async function listWebsites() {
@@ -185,6 +227,106 @@ export async function publishWebsite(site: WebsiteContent) {
   return saveWebsite({ ...site, isPublished: true });
 }
 
+export async function duplicateWebsite(siteId: string) {
+  const existing = await findWebsite(siteId);
+  if (!existing) {
+    throw new Error("Site was not found.");
+  }
+
+  const duplicate: WebsiteContent = {
+    ...existing,
+    id: crypto.randomUUID(),
+    title: `${existing.title} Copy`,
+    slug: makeSlug(`${existing.slug}-copy`),
+    isPublished: false,
+    updatedAt: new Date().toISOString(),
+    canvas: existing.canvas
+      ? {
+          ...existing.canvas,
+          pages: existing.canvas.pages.map((page) => ({
+            ...page,
+            elements: page.elements.map((element) => ({
+              ...element,
+              items: element.items ? [...element.items] : undefined,
+            })),
+            deviceLayouts: page.deviceLayouts
+              ? Object.fromEntries(
+                  Object.entries(page.deviceLayouts).map(([device, layout]) => [
+                    device,
+                    layout
+                      ? {
+                          ...layout,
+                          elements: layout.elements.map((element) => ({
+                            ...element,
+                            items: element.items ? [...element.items] : undefined,
+                          })),
+                        }
+                      : layout,
+                  ]),
+                )
+              : undefined,
+          })),
+        }
+      : undefined,
+    sections: existing.sections.map((section) => ({
+      ...section,
+      items: section.items ? [...section.items] : undefined,
+    })),
+  };
+
+  return saveWebsite(duplicate);
+}
+
+export async function deleteWebsite(siteId: string) {
+  const supabase = createClient();
+  const user = await getCurrentUser();
+
+  if (!supabase || !user) {
+    writeLocalSites(readLocalSites().filter((site) => site.id !== siteId));
+    return;
+  }
+
+  const { error } = await supabase.from("websites").delete().eq("id", siteId);
+  if (error) {
+    throw error;
+  }
+}
+
+function mediaFromUrl(url: string, index = 0, siteId?: string): MediaAsset {
+  const cleanUrl = url.split("?")[0];
+  const name = decodeURIComponent(cleanUrl.split("/").pop() || `Image ${index + 1}`);
+
+  return {
+    id: `${siteId ?? "asset"}-${index}-${url.slice(-20)}`,
+    url,
+    name,
+    siteId,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export async function listMediaAssets(siteId?: string) {
+  const sites = await listWebsites();
+  const refs = sites.flatMap((site) =>
+    [
+      site.heroImage,
+      ...site.sections.flatMap((section) => (section.imageUrl ? [section.imageUrl] : [])),
+      ...getCanvasImageRefs(site),
+    ].filter(isStoredAsset).map((url, index) => mediaFromUrl(url, index, site.id)),
+  );
+  const local = readLocalMedia();
+  const merged = [...local, ...refs];
+  const unique = new Map<string, MediaAsset>();
+
+  for (const asset of merged) {
+    if (!siteId || asset.siteId === siteId || !asset.siteId) {
+      unique.set(asset.url, asset);
+    }
+  }
+
+  return [...unique.values()];
+}
+
 export async function uploadImage(file: File, siteId: string) {
   if (!file.type.startsWith("image/")) {
     throw new Error("Please choose an image file.");
@@ -200,7 +342,17 @@ export async function uploadImage(file: File, siteId: string) {
   if (!supabase || !user || !isSupabaseConfigured()) {
     return new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
+      reader.onload = () => {
+        const url = String(reader.result);
+        rememberLocalMedia({
+          id: crypto.randomUUID(),
+          url,
+          name: file.name,
+          siteId,
+          createdAt: new Date().toISOString(),
+        });
+        resolve(url);
+      };
       reader.onerror = () => reject(new Error("Could not read image file"));
       reader.readAsDataURL(file);
     });
@@ -220,6 +372,13 @@ export async function uploadImage(file: File, siteId: string) {
   }
 
   const { data } = supabase.storage.from("luvtale-assets").getPublicUrl(path);
+  rememberLocalMedia({
+    id: crypto.randomUUID(),
+    url: data.publicUrl,
+    name: file.name,
+    siteId,
+    createdAt: new Date().toISOString(),
+  });
   return data.publicUrl;
 }
 

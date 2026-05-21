@@ -63,10 +63,12 @@ import {
 import { createWebsiteFromTemplate, getTemplate, makeSlug } from "@/lib/templates";
 import {
   findWebsite,
+  listMediaAssets,
   publishWebsite,
   saveWebsite,
   setStoredPlan,
   uploadImage,
+  type MediaAsset,
 } from "@/lib/website-store";
 import type {
   CanvasDevice,
@@ -162,6 +164,7 @@ export function EditorClient() {
   const [origin] = useState(() => (typeof window === "undefined" ? "" : window.location.origin));
   const [shareCopied, setShareCopied] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
   const keyboardStateRef = useRef<{
     activePage: CanvasPage | null;
     selectedElement: CanvasElement | null;
@@ -184,11 +187,13 @@ export function EditorClient() {
             const nextSite = ensureCanvas(existing);
             setSite(nextSite);
             setLastSavedAt(nextSite.updatedAt);
+            refreshMedia(nextSite.id);
           } else {
             const nextSite = createWebsiteFromTemplate("blank", "paid");
             setStatus("Site was not found. A new full-access draft was created.");
             setSite(nextSite);
             setLastSavedAt(nextSite.updatedAt);
+            refreshMedia(nextSite.id);
           }
         });
       });
@@ -199,6 +204,7 @@ export function EditorClient() {
       const nextSite = createWebsiteFromTemplate(getTemplate(templateId).id, "paid");
       setSite(nextSite);
       setLastSavedAt(nextSite.updatedAt);
+      refreshMedia(nextSite.id);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [params]);
@@ -224,6 +230,12 @@ export function EditorClient() {
     : lastSavedAt
       ? `Saved ${new Date(lastSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
       : "Draft";
+
+  function refreshMedia(siteId?: string) {
+    listMediaAssets(siteId)
+      .then(setMediaAssets)
+      .catch(() => setMediaAssets([]));
+  }
 
   function commit(updater: (current: WebsiteContent) => WebsiteContent, record = true) {
     if (!site) {
@@ -503,6 +515,25 @@ export function EditorClient() {
     setSelectedId(null);
   }
 
+  function applyMediaUrl(imageUrl: string) {
+    if (selectedElement?.type === "image" || selectedElement?.type === "scratch") {
+      updateElement(selectedElement.id, { src: imageUrl });
+      setStatus("Media applied to selected image.");
+      return;
+    }
+
+    if (selectedElement?.type === "gallery") {
+      updateElement(selectedElement.id, {
+        items: [...(selectedElement.items ?? []), imageUrl],
+      });
+      setStatus("Media added to gallery.");
+      return;
+    }
+
+    updatePage({ backgroundImage: imageUrl });
+    setStatus("Media applied as page background.");
+  }
+
   async function uploadForSelection(file: File | null) {
     if (!file || !site) {
       return;
@@ -511,16 +542,8 @@ export function EditorClient() {
     setBusy(true);
     try {
       const imageUrl = await uploadImage(file, site.id);
-      if (selectedElement?.type === "image" || selectedElement?.type === "scratch") {
-        updateElement(selectedElement.id, { src: imageUrl });
-      } else if (selectedElement?.type === "gallery") {
-        updateElement(selectedElement.id, {
-          items: [...(selectedElement.items ?? []), imageUrl],
-        });
-      } else {
-        updatePage({ backgroundImage: imageUrl });
-      }
-      setStatus("Image added.");
+      applyMediaUrl(imageUrl);
+      refreshMedia(site.id);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Could not upload image.");
     } finally {
@@ -721,6 +744,35 @@ export function EditorClient() {
                   </button>
                 );
               })}
+            </div>
+          </PanelSection>
+
+          <PanelSection title="Media library">
+            <div className="grid gap-3">
+              <UploadButton label="Upload image" onUpload={uploadForSelection} />
+              <div className="grid grid-cols-3 gap-2">
+                {mediaAssets.slice(0, 12).map((asset) => (
+                  <button
+                    className="group aspect-square overflow-hidden rounded-sm border border-white/10 bg-white/[0.04]"
+                    key={asset.url}
+                    onClick={() => applyMediaUrl(asset.url)}
+                    title={asset.name}
+                    type="button"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      alt=""
+                      className="h-full w-full object-cover opacity-90 transition group-hover:scale-105 group-hover:opacity-100"
+                      src={asset.url}
+                    />
+                  </button>
+                ))}
+              </div>
+              {!mediaAssets.length && (
+                <p className="rounded-sm border border-white/10 bg-white/[0.04] p-3 text-xs leading-5 text-white/52">
+                  Upload images once, then reuse them across pages, galleries, scratch cards, and backgrounds.
+                </p>
+              )}
             </div>
           </PanelSection>
 
@@ -1008,6 +1060,15 @@ function PropertiesPanel({
               value={activePage.backgroundImage ?? ""}
             />
             <UploadButton label="Set background image" onUpload={uploadForSelection} />
+            {activePage.backgroundImage && (
+              <button
+                className="h-9 rounded-sm border border-white/10 bg-white/[0.06] px-3 text-xs text-white/70"
+                onClick={() => onUpdatePage({ backgroundImage: undefined })}
+                type="button"
+              >
+                Remove background image
+              </button>
+            )}
             <SelectInput
               label="Background fit"
               onChange={(value) => onUpdatePage({ backgroundFit: value as CanvasPage["backgroundFit"] })}
@@ -1291,6 +1352,24 @@ function PropertiesPanel({
             </>
           )}
           {["image", "scratch", "gallery"].includes(element.type) && <UploadButton label="Upload / add image" onUpload={uploadForSelection} />}
+          {["image", "scratch"].includes(element.type) && element.src && (
+            <button
+              className="h-9 rounded-sm border border-white/10 bg-white/[0.06] px-3 text-xs text-white/70"
+              onClick={() => onUpdateElement(element.id, { src: "" })}
+              type="button"
+            >
+              Remove image
+            </button>
+          )}
+          {element.type === "gallery" && Boolean(element.items?.length) && (
+            <button
+              className="h-9 rounded-sm border border-white/10 bg-white/[0.06] px-3 text-xs text-white/70"
+              onClick={() => onUpdateElement(element.id, { items: [] })}
+              type="button"
+            >
+              Clear gallery
+            </button>
+          )}
           {element.type === "gallery" && (
             <TextareaInput
               label="Gallery image URLs"

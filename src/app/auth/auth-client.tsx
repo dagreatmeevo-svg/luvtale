@@ -1,16 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowRight, Mail } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, CheckCircle2, LogOut, Mail } from "lucide-react";
 import { Nav } from "@/components/nav";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { signOut } from "@/lib/website-store";
 
 export function AuthClient() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const configured = isSupabaseConfigured();
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) {
+      return;
+    }
+
+    supabase.auth.getUser().then(({ data }) => {
+      setUserEmail(data.user?.email ?? null);
+    });
+
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserEmail(session?.user.email ?? null);
+    });
+
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   async function signIn() {
     setLoading(true);
@@ -42,6 +61,12 @@ export function AuthClient() {
     }
   }
 
+  async function handleSignOut() {
+    await signOut();
+    setUserEmail(null);
+    setMessage("Signed out.");
+  }
+
   return (
     <>
       <Nav />
@@ -58,6 +83,30 @@ export function AuthClient() {
             Supabase Auth is wired for email OTP. Without env vars, Luvtale
             stays usable in local demo mode so the editor can be tested now.
           </p>
+          {userEmail && (
+            <div className="mt-6 rounded-sm border border-line bg-white/70 p-4">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <CheckCircle2 size={16} />
+                Signed in as {userEmail}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  className="inline-flex h-10 items-center rounded-sm bg-[#141414] px-4 text-sm font-medium text-[#f5f2ec]"
+                  href="/dashboard"
+                >
+                  Open dashboard
+                </Link>
+                <button
+                  className="inline-flex h-10 items-center gap-2 rounded-sm border border-line bg-white px-4 text-sm"
+                  onClick={() => void handleSignOut()}
+                  type="button"
+                >
+                  <LogOut size={15} />
+                  Sign out
+                </button>
+              </div>
+            </div>
+          )}
           <div className="mt-6 grid gap-3">
             <input
               className="focus-ring h-12 rounded-sm border border-line bg-white px-4"
@@ -68,7 +117,7 @@ export function AuthClient() {
             />
             <button
               className="focus-ring inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-[#141414] px-5 text-sm font-medium text-[#f5f2ec] disabled:opacity-50"
-              disabled={!email || loading || !configured}
+              disabled={!email || loading || !configured || Boolean(userEmail)}
               onClick={signIn}
               type="button"
             >

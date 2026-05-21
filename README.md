@@ -58,3 +58,4 @@ Recent editor polish includes:
 - Mobile editor panels for blocks, canvas, and settings so the builder is usable on narrow screens.
 - Image/background fit, crop position, and zoom controls that render in both the editor and published site.
 - YouTube controls for autoplay, mute, native controls, start time, and quick 16:9 sizing.
+- Account-aware dashboard state, duplicate/delete project actions, reusable media thumbnails, and QR-code share panels.
